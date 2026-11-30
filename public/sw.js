@@ -17,6 +17,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) return;
+  // Payments always come straight from Razorpay, never from a cache
+  if (url.hostname.endsWith('razorpay.com')) return;
 
   // Page navigations: network first, fall back to the cached shell
   if (request.mode === 'navigate') {
