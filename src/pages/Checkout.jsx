@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, CreditCard, Lock, ShoppingCart, Smartphone, Trash2 } from 'lucide-react';
 import API, { errorMessage } from '../lib/api';
 import { rupees, useCart } from '../lib/cart';
 import { cachePass } from '../lib/passCache';
+import { openRazorpay } from '../lib/razorpay';
+
+const PAID_WITH = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
 import Notice from '../components/Notice';
 import PassCard from '../components/PassCard';
 import PageTitle from '../components/PageTitle';
@@ -60,6 +63,41 @@ function PayStep({ order, onPaid, onBack }) {
   const [card, setCard] = useState({ number: '', expiry: '', cvv: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Which gateway the server uses: Razorpay when its keys are set, otherwise the demo form below
+  const [gw, setGw] = useState(null);
+  useEffect(() => {
+    API.get('/orders/payment-config')
+      .then(({ data }) => setGw(data))
+      .catch(() => setGw({ provider: 'UNKNOWN' }));
+  }, []);
+  const razorpay = gw?.provider === 'RAZORPAY';
+
+  // Razorpay: open its window; when it reports success, the server checks the payment and issues passes
+  const payWithRazorpay = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { data: start } = await API.post(`/orders/${order._id}/razorpay`);
+      await openRazorpay(start, {
+        onSuccess: async (response) => {
+          try {
+            const { data } = await API.post(`/orders/${order._id}/pay`, response);
+            onPaid(data);
+          } catch (err) {
+            setError(`${errorMessage(err)} If money was taken, check your passbook in a few minutes.`);
+          } finally {
+            setBusy(false);
+          }
+        },
+        onFailure: (message) => setError(message),
+        onClose: () => setBusy(false),
+      });
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  };
 
   const pay = async (e) => {
     e.preventDefault();
@@ -77,7 +115,7 @@ function PayStep({ order, onPaid, onBack }) {
   };
 
   return (
-    <form onSubmit={pay} className="space-y-5">
+    <form onSubmit={razorpay ? payWithRazorpay : pay} className="space-y-5">
       <div className="panel p-5">
         <h2 className="text-lg font-bold">Order summary</h2>
         {order.expiresAt && (
@@ -103,6 +141,23 @@ function PayStep({ order, onPaid, onBack }) {
       </div>
 
       <div className="panel space-y-4 p-5">
+        {!gw ? (
+          <p className="text-sm text-ink-soft">Loading payment options…</p>
+        ) : gw.provider === 'UNKNOWN' ? (
+          <Notice tone="error">Could not load payment options. Check your internet connection and reload this page.</Notice>
+        ) : razorpay ? (
+          <div className="space-y-2" data-testid="razorpay-pay">
+            <p className="flex items-center gap-2 font-semibold"><Lock size={18} aria-hidden /> Secure payment by Razorpay</p>
+            <p className="text-sm text-ink-soft">Pay with UPI, debit or credit card, net banking or a wallet in Razorpay's window. CrowdGrid never sees your card or UPI details.</p>
+            {gw.testMode && (
+              <p className="rounded-xl bg-mist p-3 text-sm text-ink-soft">
+                <b>Test mode, no real money.</b> Use Razorpay's test details, e.g. UPI <code>success@razorpay</code>, or card 4111 1111 1111 1111 with any future expiry and any CVV.
+              </p>
+            )}
+            {gw.ready === false && <Notice tone="error">Online payments are not set up yet. Please try again later.</Notice>}
+          </div>
+        ) : (
+        <>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Payment method">
           {[
             { id: 'UPI', label: 'UPI', icon: Smartphone },
@@ -149,9 +204,12 @@ function PayStep({ order, onPaid, onBack }) {
           <b>Demo mode, no real money.</b>{' '}
           {method === 'UPI' ? 'Any UPI ID like ramesh@okaxis is approved; fail@upi is declined.' : 'Card 4242 4242 4242 4242 is approved; 4000 0000 0000 0002 is declined. Any future expiry and any 3-digit CVV.'}
         </p>
+        </>
+        )}
         <Notice tone="error">{error}</Notice>
-        <button type="submit" className="btn-primary w-full text-lg" disabled={busy}>
-          <Lock size={18} aria-hidden /> {busy ? 'Processing payment…' : `Pay ${rupees(order.total)}`}
+        <button type="submit" className="btn-primary w-full text-lg" disabled={busy || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
+          <Lock size={18} aria-hidden />{' '}
+          {busy ? (razorpay ? 'Waiting for payment…' : 'Processing payment…') : razorpay ? `Pay ${rupees(order.total)} with Razorpay` : `Pay ${rupees(order.total)}`}
         </button>
         <button type="button" className="btn-ghost w-full" disabled={busy} onClick={onBack}>Back to cart</button>
       </div>
@@ -172,7 +230,7 @@ function Receipt({ order }) {
           <dt className="text-ink-soft">Amount</dt>
           <dd className="font-semibold">{rupees(order.total)}</dd>
           <dt className="text-ink-soft">Paid with</dt>
-          <dd>{order.payment.method === 'FREE' ? 'Free, no payment needed' : `${order.payment.method === 'UPI' ? 'UPI' : 'Card'} · ${order.payment.account}`}</dd>
+          <dd>{order.payment.method === 'FREE' ? 'Free, no payment needed' : `${PAID_WITH[order.payment.method] || order.payment.method} · ${order.payment.account}`}</dd>
           <dt className="text-ink-soft">Reference</dt>
           <dd className="font-mono">{order.payment.reference}</dd>
         </dl>

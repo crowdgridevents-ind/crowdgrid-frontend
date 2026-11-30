@@ -1,4 +1,5 @@
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { manualRestoration, restorePosition, savedPosition, trackPosition } from '../lib/scrollMemory';
 import { BarChart3, Briefcase, CalendarHeart, ChefHat, PanelLeftClose, PanelLeftOpen, CalendarPlus, Globe, HandHeart, Inbox, KeyRound, LogOut, Menu, MessageCircle, ScanLine, ShieldCheck, ShoppingCart, Tent, Ticket, UserRound, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ROLE_LABELS, useAuth } from '../lib/auth';
@@ -144,10 +145,16 @@ const TITLES = [
   [/^\/corporate-admin/, 'Campus & Corporate events'], [/^\/camps\/.+\/map/, 'Tent map'], [/^\/host-with-us/, 'Host with CrowdGrid'], [/^\/host-requests/, 'Requests'], [/^\/requests/, 'Requests'], [/^\/register-organisation/, 'Register your organisation'], [/^\/volunteers/, 'Volunteer duties'], [/^\/register-kitchen/, 'Register a kitchen service'], [/^\/kitchen/, 'Kitchens at yatras'], [/^\/programmes/, 'Programmes for pilgrims'], [/^\/host/, 'Public events'], [/^\/ngo/, 'My camps'], [/^\/helpdesk/, 'Help desk'], [/^\/set-password/, 'Set password'],
 ];
 
-/** New page: start at the top (or at the #section asked for) and name the browser tab. */
+/**
+ * New page: start at the top (or at the #section asked for) and name the browser tab.
+ * Back and Forward: return to where the person was on that page (lib/scrollMemory.js).
+ */
 function useRouteChange(lang) {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const navType = useNavigationType();
   const firstRoute = useRef(true);
+  useEffect(() => manualRestoration(), []);
+  useEffect(() => trackPosition(key), [key]);
   useEffect(() => {
     const t = TITLES.find(([re]) => re.test(pathname));
     let title = t && t[1] ? `${t[1]} · CrowdGrid` : 'CrowdGrid · Every crowd, cared for';
@@ -181,6 +188,13 @@ function useRouteChange(lang) {
     document.title = title;
   }, [pathname, lang]);
   useEffect(() => {
+    // Back / Forward (or a reload) to a page we have a position for: go back there
+    const saved = navType === 'POP' ? savedPosition(key) : undefined;
+    if (saved > 0) {
+      if (firstRoute.current) firstRoute.current = false;
+      else document.getElementById('main')?.focus({ preventScroll: true });
+      return restorePosition(saved);
+    }
     if (hash) {
       const id = setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
       return () => clearTimeout(id);
@@ -191,7 +205,8 @@ function useRouteChange(lang) {
     if (firstRoute.current) firstRoute.current = false;
     else document.getElementById('main')?.focus({ preventScroll: true });
     return undefined;
-  }, [pathname, hash]);
+    // key changes on every navigation, including Back to the same path
+  }, [pathname, hash, key, navType]);
 }
 
 function useOnline() {
