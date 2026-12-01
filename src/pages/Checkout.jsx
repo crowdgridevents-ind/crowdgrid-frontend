@@ -5,12 +5,34 @@ import API, { errorMessage } from '../lib/api';
 import { rupees, useCart } from '../lib/cart';
 import { cachePass } from '../lib/passCache';
 import { openRazorpay } from '../lib/razorpay';
-
-const PAID_WITH = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
+import { useAuth } from '../lib/auth';
+import {
+  cardNumberError, cleanText, cvvError, emailError, expiryError, firstError, payerNameError, upiIdError,
+} from '../lib/validate';
+import { phoneError } from '../lib/phone';
 import Notice from '../components/Notice';
 import PassCard from '../components/PassCard';
 import PageTitle from '../components/PageTitle';
+import PhoneField from '../components/PhoneField';
 import { useCelebrate } from '../components/SuccessSplash';
+
+const PAID_WITH = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
+
+/** One labelled input with its error shown under it once the field was left or Pay was pressed. */
+function Field({ id, label, error, show, hint, optional, ...input }) {
+  const visible = Boolean(error && show);
+  return (
+    <div>
+      <label htmlFor={id} className="field-label">
+        {label}{optional && <span className="font-normal text-ink-soft"> (optional)</span>}
+      </label>
+      <input id={id} className={`field ${visible ? 'border-kumkum' : ''}`} aria-invalid={visible ? 'true' : 'false'} aria-describedby={`${id}-help`} {...input} />
+      <p id={`${id}-help`} className={`mt-1 text-sm ${visible ? 'font-semibold text-kumkum' : 'text-ink-soft'}`} role={visible ? 'alert' : undefined}>
+        {visible ? error : hint}
+      </p>
+    </div>
+  );
+}
 
 const cardDigits = (v) => v.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
 const expiryFmt = (v) => {
@@ -72,14 +94,50 @@ function PayStep({ order, onPaid, onBack }) {
   }, []);
   const razorpay = gw?.provider === 'RAZORPAY';
 
+  // Payer details for Razorpay, filled from the account and checked before its window opens
+  const { user } = useAuth();
+  const [payer, setPayer] = useState(() => ({
+    name: cleanText(user?.name || '', 'personName'),
+    countryCode: user?.countryCode || '91',
+    phone: user?.phone || '',
+    email: user?.email || '',
+  }));
+  const [touched, setTouched] = useState({});
+  const [tried, setTried] = useState(false); // Pay was pressed: show every error
+  const touch = (f) => () => setTouched((t) => ({ ...t, [f]: true }));
+  const show = (f) => tried || touched[f];
+
+  const errors = razorpay
+    ? { name: payerNameError(payer.name), phone: phoneError(payer.countryCode, payer.phone), email: emailError(payer.email) }
+    : method === 'UPI'
+      ? { upi: upiIdError(upiId) }
+      : { number: cardNumberError(card.number), expiry: expiryError(card.expiry), cvv: cvvError(card.cvv) };
+  const invalid = firstError(...Object.values(errors));
+
+  const checkFields = () => {
+    setTried(true);
+    if (invalid) {
+      setError('Please correct the highlighted details.');
+      document.querySelector('[aria-invalid="true"]')?.focus();
+      return false;
+    }
+    return true;
+  };
+
   // Razorpay: open its window; when it reports success, the server checks the payment and issues passes
   const payWithRazorpay = async (e) => {
     e.preventDefault();
+    if (!checkFields()) return;
     setBusy(true);
     setError('');
     try {
       const { data: start } = await API.post(`/orders/${order._id}/razorpay`);
       await openRazorpay(start, {
+        payer: {
+          name: payer.name.trim(),
+          contact: `+${payer.countryCode}${payer.phone}`,
+          ...(payer.email.trim() ? { email: payer.email.trim() } : {}),
+        },
         onSuccess: async (response) => {
           try {
             const { data } = await API.post(`/orders/${order._id}/pay`, response);
@@ -101,6 +159,7 @@ function PayStep({ order, onPaid, onBack }) {
 
   const pay = async (e) => {
     e.preventDefault();
+    if (!checkFields()) return;
     setBusy(true);
     setError('');
     try {
@@ -115,7 +174,7 @@ function PayStep({ order, onPaid, onBack }) {
   };
 
   return (
-    <form onSubmit={razorpay ? payWithRazorpay : pay} className="space-y-5">
+    <form onSubmit={razorpay ? payWithRazorpay : pay} className="space-y-5" noValidate>
       <div className="panel p-5">
         <h2 className="text-lg font-bold">Order summary</h2>
         {order.expiresAt && (
@@ -149,6 +208,29 @@ function PayStep({ order, onPaid, onBack }) {
           <div className="space-y-2" data-testid="razorpay-pay">
             <p className="flex items-center gap-2 font-semibold"><Lock size={18} aria-hidden /> Secure payment by Razorpay</p>
             <p className="text-sm text-ink-soft">Pay with UPI, debit or credit card, net banking or a wallet in Razorpay's window. CrowdGrid never sees your card or UPI details.</p>
+
+            <fieldset className="space-y-3 pt-2">
+              <legend className="mb-2 font-semibold">Payer details</legend>
+              <Field
+                id="payer-name" label="Full name" autoComplete="name" autoCapitalize="words" maxLength={80}
+                placeholder="As on your ID, e.g. Ramesh Patil" value={payer.name}
+                onChange={(e) => setPayer({ ...payer, name: cleanText(e.target.value, 'personName') })}
+                onBlur={touch('name')} error={errors.name} show={show('name')} hint="Letters and spaces only" required
+              />
+              <PhoneField
+                id="payer-phone" countryCode={payer.countryCode} phone={payer.phone}
+                onChange={({ countryCode, phone }) => setPayer({ ...payer, countryCode, phone })}
+                touched={touched.phone} onBlur={touch('phone')} showErrors={tried}
+                hint="For your UPI request and payment updates"
+              />
+              <Field
+                id="payer-email" label="Email" type="email" inputMode="email" autoComplete="email" maxLength={120} optional
+                placeholder="name@gmail.com" value={payer.email}
+                onChange={(e) => setPayer({ ...payer, email: e.target.value.replace(/\s/g, '') })}
+                onBlur={touch('email')} error={errors.email} show={show('email')} hint="Razorpay sends the receipt here"
+              />
+            </fieldset>
+
             {gw.testMode && (
               <p className="rounded-xl bg-mist p-3 text-sm text-ink-soft">
                 <b>Test mode, no real money.</b> Use Razorpay's test details, e.g. UPI <code>success@razorpay</code>, or card 4111 1111 1111 1111 with any future expiry and any CVV.
@@ -179,24 +261,30 @@ function PayStep({ order, onPaid, onBack }) {
         </div>
 
         {method === 'UPI' ? (
-          <div>
-            <label htmlFor="upi" className="field-label">UPI ID</label>
-            <input id="upi" className="field" placeholder="name@okaxis" autoComplete="off" value={upiId} onChange={(e) => setUpiId(e.target.value.trim())} required />
-          </div>
+          <Field
+            id="upi" label="UPI ID" type="text" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={100}
+            placeholder="name@okaxis" value={upiId}
+            onChange={(e) => setUpiId(e.target.value.replace(/[^a-zA-Z0-9.@_-]/g, ''))}
+            onBlur={touch('upi')} error={errors.upi} show={show('upi')} hint="e.g. ramesh@okaxis, 98xxxxxx10@ybl" required
+          />
         ) : (
           <div className="grid gap-3 sm:grid-cols-[1fr_7rem_6rem]">
-            <div>
-              <label htmlFor="cardno" className="field-label">Card number</label>
-              <input id="cardno" className="field tabular-nums" inputMode="numeric" autoComplete="cc-number" placeholder="4242 4242 4242 4242" value={card.number} onChange={(e) => setCard({ ...card, number: cardDigits(e.target.value) })} required />
-            </div>
-            <div>
-              <label htmlFor="exp" className="field-label">Expiry</label>
-              <input id="exp" className="field tabular-nums" inputMode="numeric" autoComplete="cc-exp" placeholder="MM/YY" value={card.expiry} onChange={(e) => setCard({ ...card, expiry: expiryFmt(e.target.value) })} required />
-            </div>
-            <div>
-              <label htmlFor="cvv" className="field-label">CVV</label>
-              <input id="cvv" type="password" className="field tabular-nums" inputMode="numeric" autoComplete="cc-csc" maxLength={3} value={card.cvv} onChange={(e) => setCard({ ...card, cvv: e.target.value.replace(/\D/g, '').slice(0, 3) })} required />
-            </div>
+            <Field
+              id="cardno" label="Card number" inputMode="numeric" autoComplete="cc-number" maxLength={19}
+              placeholder="4242 4242 4242 4242" value={card.number}
+              onChange={(e) => setCard({ ...card, number: cardDigits(e.target.value) })}
+              onBlur={touch('number')} error={errors.number} show={show('number')} hint="16 digits on the front" required
+            />
+            <Field
+              id="exp" label="Expiry" inputMode="numeric" autoComplete="cc-exp" maxLength={5} placeholder="MM/YY" value={card.expiry}
+              onChange={(e) => setCard({ ...card, expiry: expiryFmt(e.target.value) })}
+              onBlur={touch('expiry')} error={errors.expiry} show={show('expiry')} hint="MM/YY" required
+            />
+            <Field
+              id="cvv" label="CVV" type="password" inputMode="numeric" autoComplete="cc-csc" maxLength={3} value={card.cvv}
+              onChange={(e) => setCard({ ...card, cvv: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+              onBlur={touch('cvv')} error={errors.cvv} show={show('cvv')} hint="3 digits" required
+            />
           </div>
         )}
 
@@ -209,7 +297,7 @@ function PayStep({ order, onPaid, onBack }) {
         <Notice tone="error">{error}</Notice>
         <button type="submit" className="btn-primary w-full text-lg" disabled={busy || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
           <Lock size={18} aria-hidden />{' '}
-          {busy ? (razorpay ? 'Waiting for payment…' : 'Processing payment…') : razorpay ? `Pay ${rupees(order.total)} with Razorpay` : `Pay ${rupees(order.total)}`}
+          {busy ? (razorpay ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
         </button>
         <button type="button" className="btn-ghost w-full" disabled={busy} onClick={onBack}>Back to cart</button>
       </div>
