@@ -8,3 +8,16 @@ export const qrLink = (code) => {
   const site = (import.meta.env.VITE_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/+$/, '');
   return `${site}/v/${encodeURIComponent(code)}`;
 };
+
+/** The bare code inside a scanned /v/<code> link (a bare code passes through unchanged). */
+export const codeFromScan = (text) => {
+  if (typeof text !== 'string') return text;
+  const t = text.trim();
+  const m = t.match(/\/v\/([^/?#\s]+)/);
+  if (!m) return t;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+};

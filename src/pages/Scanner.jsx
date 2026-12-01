@@ -8,6 +8,7 @@ import PageTitle from '../components/PageTitle';
 import Avatar from '../components/Avatar';
 import MyDutyCard from '../components/MyDutyCard';
 import { useAuth } from '../lib/auth';
+import { codeFromScan } from '../lib/qrLink';
 
 const READER_ID = 'qr-reader';
 
@@ -124,8 +125,9 @@ export default function Scanner() {
     }
   };
 
-  const check = useCallback(async (qr, passId) => {
+  const check = useCallback(async (scanned, passId) => {
     if (busyRef.current) return;
+    const qr = codeFromScan(scanned); // QR images hold a /v/<code> web link; the server wants the code
     // Ignore the same code read repeatedly while it is still in front of the camera
     if (!passId && lastRef.current.text === qr && Date.now() - lastRef.current.at < 4000) return;
     lastRef.current = { text: qr, at: Date.now() };
