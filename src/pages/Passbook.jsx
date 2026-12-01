@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import API, { errorMessage } from '../lib/api';
 import { rupees, useCart } from '../lib/cart';
 import { addBalanceToCart } from '../lib/prebook';
+import { useConfirm } from '../lib/confirm';
 
-const PREBOOK_STATUS = { HELD: 'Pre-booked', CONFIRMED: 'Confirmed', LAPSED: 'Lapsed' };
+const PREBOOK_STATUS = { HELD: 'Pre-booked', CONFIRMED: 'Confirmed', LAPSED: 'Lapsed', CANCELLED: 'Cancelled' };
 import { loadPasses, savePasses } from '../lib/passCache';
 import { fmtDateTime } from '../lib/format';
 import Notice, { Loading } from '../components/Notice';
@@ -35,11 +36,36 @@ export default function Passbook() {
   const celebrate = useCelebrate();
   const cart = useCart();
   const navigate = useNavigate();
+  const confirm = useConfirm();
+  const [preError, setPreError] = useState('');
 
   // Pre-booked event tickets (25% paid); needs the network, so it simply stays hidden offline
-  useEffect(() => {
+  const loadPrebookings = () =>
     API.get('/events/prebookings/mine').then(({ data }) => setPrebookings(Array.isArray(data) ? data : [])).catch(() => {});
+  useEffect(() => {
+    loadPrebookings();
   }, []);
+  // More than 45 days before the event the 25% comes back; after that it is kept
+  const cancelPrebooking = async (p) => {
+    const ok = await confirm({
+      title: 'Cancel this pre-booking?',
+      message: p.refundIfCancelled > 0
+        ? `Your ${rupees(p.refundIfCancelled)} deposit will be refunded in full, and the seats are released.`
+        : 'The event is 45 days away or less, so the 25% deposit is not refunded. The seats are released.',
+      confirmLabel: 'Cancel pre-booking',
+      cancelLabel: 'Keep it',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setPreError('');
+    try {
+      const { data } = await API.post(`/events/prebookings/${p._id}/cancel`);
+      setDone(data.message);
+      loadPrebookings();
+    } catch (e) {
+      setPreError(errorMessage(e));
+    }
+  };
   const payRest = (p) => {
     addBalanceToCart(cart, p);
     navigate('/checkout');
@@ -87,13 +113,14 @@ export default function Passbook() {
       {prebookings.length > 0 && (
         <section aria-labelledby="prebook-head" data-testid="prebookings">
           <h2 id="prebook-head" className="text-xl font-bold">Pre-bookings</h2>
-          <p className="text-sm text-ink-soft">25% paid. Pay the rest within 48 hours of booking opening to get your entry pass.</p>
+          <p className="text-sm text-ink-soft">25% paid. Pay the rest within 48 hours of booking opening to get your entry pass. Cancel more than 45 days before the event and the 25% is refunded.</p>
+          {preError && <div className="mt-3"><Notice tone="error">{preError}</Notice></div>}
           <ul className="mt-3 grid gap-4 md:grid-cols-2">
             {prebookings.map((p) => (
               <li key={p._id} className="panel space-y-2 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-bold">{p.event?.slug ? <Link to={`/event/${p.event.slug}`} className="underline">{p.event.title}</Link> : p.event?.title || 'Event'}</p>
-                  <span className={p.status === 'CONFIRMED' ? 'pill-ok' : p.status === 'LAPSED' ? 'pill-out' : 'pill-low'}>{PREBOOK_STATUS[p.status]}</span>
+                  <span className={p.status === 'CONFIRMED' ? 'pill-ok' : p.status === 'LAPSED' || p.status === 'CANCELLED' ? 'pill-out' : 'pill-low'}>{PREBOOK_STATUS[p.status]}</span>
                 </div>
                 <p className="text-sm text-ink-soft">
                   {p.people} {p.people === 1 ? 'ticket' : 'tickets'} · {rupees(p.deposit)} paid of {rupees(p.total)}
@@ -107,7 +134,22 @@ export default function Passbook() {
                 )}
                 {p.status === 'HELD' && !p.canPayBalance && p.waitingReason && <p className="text-sm text-ink-soft">{p.waitingReason}.</p>}
                 {p.status === 'CONFIRMED' && <p className="text-sm text-ink-soft">Paid in full. Your entry pass is below.</p>}
+                {p.status === 'HELD' && p.canCancel && (
+                  <>
+                    <p className="text-sm text-ink-soft">
+                      {p.refundIfCancelled > 0
+                        ? <>Cancel before <b>{fmtDateTime(p.refundableUntil)}</b> for a full refund of {rupees(p.refundIfCancelled)}.</>
+                        : 'Cancelling now keeps the 25%: the event is 45 days away or less.'}
+                    </p>
+                    <button type="button" className="btn-ghost min-h-11 w-full" onClick={() => cancelPrebooking(p)}>Cancel pre-booking</button>
+                  </>
+                )}
                 {p.status === 'LAPSED' && <p className="text-sm text-ink-soft">The rest was not paid in time, so the seats were released. The 25% is not refunded.</p>}
+                {p.status === 'CANCELLED' && (
+                  <p className="text-sm text-ink-soft">
+                    {p.refunded > 0 ? `Cancelled. ${rupees(p.refunded)} refunded.` : 'Cancelled within 45 days of the event. The 25% was not refunded.'}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

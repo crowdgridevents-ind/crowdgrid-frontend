@@ -10,7 +10,7 @@ import Notice, { Loading } from '../components/Notice';
 import { cachePass } from '../lib/passCache';
 import { addTicketToCart, placesLeft } from '../components/EventCards';
 import { MAX_PER_ACCOUNT } from '../lib/limits';
-import { PREBOOK_MAX, PAY_WINDOW_HOURS, addPrebookToCart, balanceDueAt, inPrebooking, splitPrice } from '../lib/prebook';
+import { PREBOOK_MAX, PAY_WINDOW_HOURS, addPrebookToCart, balanceDueAt, bookingOpensAt, inPrebooking, notYetOpen, prebookOpensAt, splitPrice, takesPrebooking } from '../lib/prebook';
 import PageHero from '../components/PageHero';
 import { DEFAULT_EVENTS } from '../data/defaultEvents';
 
@@ -42,7 +42,7 @@ export default function EventDetail() {
           setEvent(data);
           setError('');
           if (user && data.kind === 'PUBLIC') loadMine(data._id);
-          if (user && data.kind === 'PUBLIC' && data.bookingOpensAt) loadPre(data._id);
+          if (user && takesPrebooking(data)) loadPre(data._id);
         }
       })
       .catch((e) => {
@@ -66,8 +66,9 @@ export default function EventDetail() {
   const bbox = loc ? `${loc.lng - 0.006},${loc.lat - 0.004},${loc.lng + 0.006},${loc.lat + 0.004}` : null;
 
   const free = !(event.ticketPrice > 0);
-  // Before the booking opening date, only pre-booking (25% now) is possible
+  // 60 to 45 days before the event only pre-booking (25% now) is possible; before that, nothing yet
   const preOpen = !free && inPrebooking(event);
+  const tooEarly = !free && notYetOpen(event);
   const preLeft = Math.min(placesOpen, pre ? pre.left : PREBOOK_MAX);
   const preInCart = (cart.items || []).find((i) => i.key === `PREBOOK:${event._id}`)?.input?.people || 0;
   const preCount = Math.min(people, Math.max(preLeft, 1));
@@ -207,16 +208,27 @@ export default function EventDetail() {
               <p className="rounded-xl bg-marigold-wash/60 p-3 text-sm" data-testid="my-prebooked">
                 You have pre-booked <b>{pre.held}</b> {pre.held === 1 ? 'ticket' : 'tickets'} for this event.{' '}
                 {preOpen
-                  ? `Pay the rest in your passbook when booking opens on ${fmtDateTime(event.bookingOpensAt)}.`
+                  ? `Pay the rest in your passbook when booking opens on ${fmtDateTime(bookingOpensAt(event))}. You can cancel there too.`
                   : <>Pay the rest by <b>{fmtDateTime(balanceDueAt(event))}</b> in <Link to="/passbook" className="font-bold underline">your passbook</Link> to get your entry pass.</>}
               </p>
             )}
-            {preOpen ? (
+            {tooEarly ? (
+              <section className="rounded-xl border border-line bg-mist p-4 text-sm" aria-label="Pre-booking" data-testid="prebook-soon">
+                <p className="font-bold text-base">Pre-booking opens on {fmtDateTime(prebookOpensAt(event))}</p>
+                <p className="mt-1 text-ink-soft">
+                  That is 60 days before the event. You will be able to hold seats by paying 25%, and tickets go on sale on {fmtDateTime(bookingOpensAt(event))}.
+                </p>
+              </section>
+            ) : preOpen ? (
               <section className="space-y-4" aria-label="Pre-booking" data-testid="prebook-box">
                 <div className="rounded-xl border border-marigold/40 bg-marigold-wash/60 p-4 text-sm">
                   <p className="font-bold text-base">Pre-booking is open</p>
-                  <p className="mt-1">Tickets go on sale on <b>{fmtDateTime(event.bookingOpensAt)}</b>. Pre-book now by paying <b>25%</b>; your seats are held.</p>
-                  <p className="mt-1 text-ink-soft">Pay the remaining 75% within {PAY_WINDOW_HOURS} hours of booking opening to get your entry pass. If it is not paid in time, the seats are released and the 25% is not refunded.</p>
+                  <p className="mt-1">Pre-book now by paying <b>25%</b>; your seats are held. Tickets go on sale on <b>{fmtDateTime(bookingOpensAt(event))}</b>.</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-soft">
+                    <li>Cancel before {fmtDateTime(bookingOpensAt(event))} and the 25% is refunded in full.</li>
+                    <li>From then on, 45 days before the event, the 25% is not refunded if you cancel.</li>
+                    <li>Pay the other 75% within {PAY_WINDOW_HOURS} hours of tickets going on sale to get your entry pass, or the seats are released.</li>
+                  </ul>
                 </div>
                 {preAdded && (
                   <Notice tone="success">
@@ -256,7 +268,7 @@ export default function EventDetail() {
             ) : (
               <p className="rounded-xl bg-mist p-3 text-sm text-ink-soft">You are signed in as staff. Registration is for pilgrims and visitors.</p>
             )}
-            {!preOpen && <p className="text-sm text-ink-soft">{free ? 'Confirmed instantly, no payment needed.' : 'Pay by UPI or card at checkout.'} Your entry pass QR appears in your passbook.</p>}
+            {!preOpen && !tooEarly && <p className="text-sm text-ink-soft">{free ? 'Confirmed instantly, no payment needed.' : 'Pay by UPI or card at checkout.'} Your entry pass QR appears in your passbook.</p>}
           </div>
         </aside>
       </div>
