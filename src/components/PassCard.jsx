@@ -17,10 +17,10 @@ export const PASS_META = {
 
 // Stub colour follows the kind of gathering: saffron for yatra services, blue for public
 // events, green for corporate badges. Staff IDs are navy. Spent passes turn grey.
-const TONE = { LODGING: '#e36f1e', MEAL: '#e36f1e', TRANSIT: '#e36f1e', PUBLIC: '#1f3f8f', CORPORATE: '#138a43', VOLUNTEER: '#0f1a3c', PROGRAMME: '#e36f1e' };
+export const TONE = { LODGING: '#e36f1e', MEAL: '#e36f1e', TRANSIT: '#e36f1e', PUBLIC: '#1f3f8f', CORPORATE: '#138a43', VOLUNTEER: '#0f1a3c', PROGRAMME: '#e36f1e' };
 const SPENT = ['REDEEMED', 'EXPIRED', 'CANCELLED'];
 
-const STATE = {
+export const PASS_STATE = {
   ACTIVE: { cls: 'pill-ok', text: 'Ready to scan' },
   UPCOMING: { cls: 'pill-low', text: 'Not open yet' },
   REDEEMED: { cls: 'pill-quiet', text: 'Used' },
@@ -28,7 +28,7 @@ const STATE = {
   CANCELLED: { cls: 'pill-out', text: 'Cancelled' },
 };
 
-const detailRows = (pass) => {
+export const detailRows = (pass) => {
   const d = pass.details || {};
   const rows = [];
   if (d.location) rows.push(['Your bed', d.location]);
@@ -59,7 +59,7 @@ export const CANCELLABLE = ['LODGING', 'MEAL', 'TRANSIT', 'PUBLIC'];
 
 export default function PassCard({ pass, expanded = true, onCancel }) {
   const meta = PASS_META[pass.type] || PASS_META.PUBLIC;
-  const state = STATE[pass.state] || STATE.ACTIVE;
+  const state = PASS_STATE[pass.state] || PASS_STATE.ACTIVE;
   const showQr = expanded && pass.qr && (pass.state === 'ACTIVE' || pass.state === 'UPCOMING');
   const [copied, setCopied] = useState(false);
   const copy = async () => {

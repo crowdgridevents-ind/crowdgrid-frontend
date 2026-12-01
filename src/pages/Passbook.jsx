@@ -9,7 +9,9 @@ const PREBOOK_STATUS = { HELD: 'Pre-booked', CONFIRMED: 'Confirmed', LAPSED: 'La
 import { loadPasses, savePasses } from '../lib/passCache';
 import { fmtDateTime } from '../lib/format';
 import Notice, { Loading } from '../components/Notice';
-import PassCard, { PASS_META } from '../components/PassCard';
+import PassCard, { PASS_META, PASS_STATE, TONE, detailRows } from '../components/PassCard';
+import { Download } from 'lucide-react';
+import { downloadPassbookPdf } from '../lib/passbookPdf';
 import MyQrCard from '../components/MyQrCard';
 import CancelPassDialog from '../components/CancelPassDialog';
 import { useAuth } from '../lib/auth';
@@ -38,6 +40,8 @@ export default function Passbook() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [preError, setPreError] = useState('');
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState('');
 
   // Pre-booked event tickets (25% paid); needs the network, so it simply stays hidden offline
   const loadPrebookings = () =>
@@ -100,6 +104,33 @@ export default function Passbook() {
   const past = withState.filter((p) => !(p.state === 'ACTIVE' || p.state === 'UPCOMING'));
   const types = [...new Set(usable.map((p) => p.type))];
   const shown = usable.filter((p) => filter === 'ALL' || p.type === filter);
+  const printable = usable.filter((p) => p.qr);
+
+  // Every scannable pass (active and upcoming) in one PDF: QR on the left, details on the right
+  const downloadPdf = () => {
+    setPdfBusy(true);
+    setPdfError('');
+    try {
+      const name = user?.name || 'Pilgrim';
+      const cards = printable.map((p) => ({
+        label: (PASS_META[p.type] || PASS_META.PUBLIC).label,
+        status: (PASS_STATE[p.state] || PASS_STATE.ACTIVE).text,
+        statusTone: p.state === 'UPCOMING' ? '#b45309' : '#138a43',
+        title: p.title,
+        subtitle: p.subtitle,
+        tone: TONE[p.type] || TONE.PUBLIC,
+        qr: p.qr,
+        rows: [...detailRows(p), ['Valid', `${fmtDateTime(p.validFrom)} to ${fmtDateTime(p.validUntil)}`]],
+      }));
+      const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+      const safeName = name.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'Pilgrim';
+      downloadPassbookPdf({ cards, name }, `CrowdGrid-Passbook-${safeName}-${date}.pdf`);
+    } catch {
+      setPdfError('Could not make the PDF. Please try again.');
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   return (
     <div className="shell space-y-6 py-6">
@@ -107,6 +138,16 @@ export default function Passbook() {
         <PageTitle kicker="Attendee" tone="saffron" title="My passbook" lead="Every pass in one place. Opens without network." />
       </div>
       {user && <MyQrCard name={user.name} photoUrl={user.photoUrl} activeCount={withState.filter((p) => p.state === 'ACTIVE').length} />}
+      {printable.length > 0 && (
+        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end" data-testid="passbook-pdf">
+          <p className="text-sm text-ink-soft sm:mr-auto">Keep a printed or saved copy of every pass QR, in case your phone dies.</p>
+          <button type="button" className="btn-primary min-h-11 gap-2" onClick={downloadPdf} disabled={pdfBusy}>
+            <Download size={18} aria-hidden />
+            {pdfBusy ? 'Preparing PDF…' : `Download all passes (PDF, ${printable.length})`}
+          </button>
+        </div>
+      )}
+      {pdfError && <Notice tone="error">{pdfError}</Notice>}
       {done && <Notice tone="success">{done}</Notice>}
       {offlineSince && <Notice>Showing passes saved on {fmtDateTime(offlineSince)}. You're offline, but these QR codes still work at the gate.</Notice>}
 
