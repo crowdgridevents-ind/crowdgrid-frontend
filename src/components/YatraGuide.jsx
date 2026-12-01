@@ -40,6 +40,11 @@ export default function YatraGuide({ event }) {
           {event.venue && (
             <p className="mt-2 flex items-center gap-2 text-sm"><MapPin size={16} aria-hidden /> {event.venue}</p>
           )}
+          {event.dailyCostEstimate !== undefined && event.dailyCostEstimate !== null && (
+            <p className="mt-2 text-sm" data-testid="yatra-cost">
+              Entry is free. Plan for about <b>{rupees(event.dailyCostEstimate)}</b> a day per pilgrim for stay, food and local travel.
+            </p>
+          )}
           {tips.length > 0 && (
             <>
               <h3 className="font-display mt-6 text-xl sm:text-2xl font-bold text-ink">Tips from our seva teams</h3>

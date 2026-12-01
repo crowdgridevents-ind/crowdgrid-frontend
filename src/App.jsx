@@ -30,6 +30,7 @@ const KitchenApply = lazy(() => import('./pages/KitchenApply'));
 const KitchenDashboard = lazy(() => import('./pages/staff/KitchenDashboard'));
 const MyProgrammes = lazy(() => import('./pages/staff/MyProgrammes'));
 const ControlRoom = lazy(() => import('./pages/staff/ControlRoom'));
+const Pilgrimages = lazy(() => import('./pages/staff/Pilgrimages'));
 const Analytics = lazy(() => import('./pages/staff/Analytics'));
 const NgoPortal = lazy(() => import('./pages/staff/NgoPortal'));
 const CorporateAdmin = lazy(() => import('./pages/staff/CorporateAdmin'));
@@ -90,6 +91,7 @@ export default function App() {
         </Route>
         <Route element={<RequireRole roles={['SUPER_ADMIN', 'AUTHORITY']} />}>
           <Route path="/control" element={page(ControlRoom)} />
+          <Route path="/pilgrimages" element={page(Pilgrimages, 'Loading pilgrimages')} />
           <Route path="/analytics" element={page(Analytics, 'Loading analytics')} />
         </Route>
         <Route element={<RequireRole roles={['SUPER_ADMIN', 'CORPORATE_ADMIN', 'ORG_HOST']} />}>

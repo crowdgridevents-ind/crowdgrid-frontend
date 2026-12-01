@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { manualRestoration, restorePosition, savedPosition, trackPosition } from '../lib/scrollMemory';
-import { BarChart3, Briefcase, CalendarHeart, ChefHat, PanelLeftClose, PanelLeftOpen, CalendarPlus, Globe, HandHeart, Inbox, KeyRound, LogOut, Menu, MessageCircle, ScanLine, ShieldCheck, ShoppingCart, Tent, Ticket, UserRound, X } from 'lucide-react';
+import { BarChart3, Briefcase, CalendarHeart, ChefHat, PanelLeftClose, PanelLeftOpen, CalendarPlus, Globe, HandHeart, Inbox, KeyRound, Landmark, LogOut, Menu, MessageCircle, ScanLine, ShieldCheck, ShoppingCart, Tent, Ticket, UserRound, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ROLE_LABELS, useAuth } from '../lib/auth';
 import { useCart } from '../lib/cart';
@@ -23,6 +23,7 @@ const navFor = (role, t = (k) => k) => {
   const scan = { to: '/scan', label: 'Scanner', icon: ScanLine };
   const control = [
     { to: '/control', label: 'Control room', icon: ShieldCheck },
+    { to: '/pilgrimages', label: 'Pilgrimages', icon: Landmark },
     { to: '/analytics', label: 'Analytics', icon: BarChart3 },
     { to: '/helpdesk', label: 'Help desk', icon: KeyRound },
     scan,
