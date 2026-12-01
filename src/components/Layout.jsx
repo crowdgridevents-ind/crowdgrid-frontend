@@ -13,6 +13,9 @@ import { LanguageSwitcherButton, applyBackgroundTranslation, useLang, useT } fro
 import { ThemeToggle } from '../lib/theme';
 import Avatar from './Avatar';
 import BackToTop from './BackToTop';
+
+// Long pages that get the round back-to-top button once scrolled
+const TOTOP_PAGES = ['/', '/events', '/passbook', '/help', '/about'];
 import SearchSuggest from './SearchSuggest';
 
 /**
@@ -480,7 +483,7 @@ export default function Layout() {
         </main>
       </div>
 
-      {pathname === '/' && <BackToTop />}
+      {TOTOP_PAGES.includes(pathname) && <BackToTop />}
 
       <a
         href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi, I need help with CrowdGrid.')}`}
