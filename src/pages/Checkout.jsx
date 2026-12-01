@@ -4,7 +4,7 @@ import { CheckCircle2, CreditCard, Lock, ShoppingCart, Smartphone, Trash2 } from
 import API, { errorMessage } from '../lib/api';
 import { rupees, useCart } from '../lib/cart';
 import { cachePass } from '../lib/passCache';
-import { openRazorpay } from '../lib/razorpay';
+import { isPhone, openRazorpay } from '../lib/razorpay';
 import { useAuth } from '../lib/auth';
 import {
   cardNumberError, cleanText, cvvError, emailError, expiryError, firstError, payerNameError, upiIdError,
@@ -133,6 +133,7 @@ function PayStep({ order, onPaid, onBack }) {
     try {
       const { data: start } = await API.post(`/orders/${order._id}/razorpay`);
       await openRazorpay(start, {
+        choice: method === 'UPI' ? 'UPI' : 'OTHER',
         payer: {
           name: payer.name.trim(),
           contact: `+${payer.countryCode}${payer.phone}`,
@@ -207,7 +208,38 @@ function PayStep({ order, onPaid, onBack }) {
         ) : razorpay ? (
           <div className="space-y-2" data-testid="razorpay-pay">
             <p className="flex items-center gap-2 font-semibold"><Lock size={18} aria-hidden /> Secure payment by Razorpay</p>
-            <p className="text-sm text-ink-soft">Pay with UPI, debit or credit card, net banking or a wallet in Razorpay's window. CrowdGrid never sees your card or UPI details.</p>
+            <p className="text-sm text-ink-soft">CrowdGrid never sees your card or UPI details.</p>
+
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How do you want to pay?">
+              {[
+                { id: 'UPI', label: 'UPI', sub: 'GPay, PhonePe, Paytm', icon: Smartphone },
+                { id: 'CARD', label: 'Card, net banking or wallet', sub: 'Debit or credit card, any bank', icon: CreditCard },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={method === m.id}
+                  onClick={() => setMethod(m.id)}
+                  className={`flex min-h-16 items-center gap-3 rounded-xl border px-4 text-left ${
+                    method === m.id ? 'border-marigold bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
+                  }`}
+                >
+                  <m.icon size={22} aria-hidden />
+                  <span>
+                    <span className="block font-semibold">{m.label}</span>
+                    <span className="block text-sm">{m.sub}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            {method === 'UPI' && (
+              <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="upi-how">
+                {isPhone()
+                  ? 'Tap GPay, PhonePe or Paytm in the next window. Your UPI app opens; approve the payment there with your UPI PIN, then come back here.'
+                  : 'A QR code opens in the next window. Scan it with GPay, PhonePe, Paytm or any UPI app on your phone and approve with your UPI PIN.'}
+              </p>
+            )}
 
             <fieldset className="space-y-3 pt-2">
               <legend className="mb-2 font-semibold">Payer details</legend>
@@ -233,7 +265,7 @@ function PayStep({ order, onPaid, onBack }) {
 
             {gw.testMode && (
               <p className="rounded-xl bg-mist p-3 text-sm text-ink-soft">
-                <b>Test mode, no real money.</b> Use Razorpay's test details, e.g. UPI <code>success@razorpay</code>, or card 4111 1111 1111 1111 with any future expiry and any CVV.
+                <b>Test mode, no real money.</b> Razorpay completes UPI QR and app payments only in Live mode, so in Test mode the UPI window may not finish. To test a payment, choose Card and use 4111 1111 1111 1111 with any future expiry and any CVV.
               </p>
             )}
             {gw.ready === false && <Notice tone="error">Online payments are not set up yet. Please try again later.</Notice>}
