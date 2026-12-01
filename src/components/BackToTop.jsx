@@ -27,7 +27,7 @@ export default function BackToTop() {
       title="Back to top"
       tabIndex={show ? 0 : -1}
       aria-hidden={!show}
-      className={`fixed bottom-[5.5rem] right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-navy text-white shadow-lg shadow-black/20 transition-all duration-200 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
+      className={`fixed bottom-[5.5rem] right-6 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-navy text-white shadow-lg ring-1 ring-white/20 shadow-black/20 transition-all duration-200 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 ${show ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
     >
       <ArrowUp size={22} aria-hidden />
     </button>

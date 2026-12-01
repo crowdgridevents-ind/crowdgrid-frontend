@@ -218,7 +218,7 @@ function Services() {
 function HowItWorks() {
   const t = useT();
   return (
-    <section aria-labelledby="how-title" className="bg-terracotta-wash">
+    <section aria-labelledby="how-title" className="border-y border-line bg-white">
       <div className="cg-shell py-8 sm:py-10">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>

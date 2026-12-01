@@ -27,7 +27,9 @@ html[data-theme='dark'] {
   --color-blue-wash: #2a2b31;
   --color-kumkum-wash: #3a1a20;
   --color-navy: #0e0f12;           /* charcoal bands: near-black on the dark page */
-  --color-tulsi: #3a3c44;          /* solid "valid" chips: a lighter charcoal so they show on the page */
+  --color-tulsi: #e4e5e9;          /* "valid" text, ticks and meters: light grey (solid fills below) */
+  --color-kumkum: #ff7a8c;         /* error and SOS text: light red (solid fills below) */
+  --color-marigold-deep: #e4e5e9;  /* text on neutral notices */
   --color-blue: #3a3c44;           /* secondary buttons */
   --color-blue-deep: #4a4c55;      /* their hover: a touch lighter */
   --color-dusk: #c9cbd1;
@@ -83,6 +85,11 @@ html[data-theme='dark'] :is(.text-kumkum, .hover\:text-kumkum:hover) { color: #f
 html[data-theme='dark'] .text-dusk { color: #c9cbd1; }
 /* ...but text sitting on a solid brand colour stays white */
 html[data-theme='dark'] :is(.bg-blue, .bg-terracotta, .bg-tulsi, .bg-kumkum, .bg-navy, .cg-band, .cg-dots) :is(.text-blue, .text-tulsi, .text-kumkum, .text-terracotta) { color: #fff; }
+
+/* Solid fills that carry white text keep a dark enough colour (the tokens above are for text) */
+html[data-theme='dark'] :is(.bg-tulsi.text-white, .cg-verdict.bg-tulsi) { background-color: #3a3c44; }
+html[data-theme='dark'] :is(.bg-kumkum.text-white, .cg-verdict.bg-kumkum, .btn-primary.bg-kumkum, .btn-sos) { background-color: #cf2a44; color: #fff; }
+html[data-theme='dark'] :is(.btn-primary.bg-kumkum, .btn-sos):hover { background-color: #b8243b; }
 
 /* Buttons from theme.css */
 html[data-theme='dark'] .cg-btn-white { background: #fff; color: #1f2024; }
