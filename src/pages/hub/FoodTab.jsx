@@ -123,7 +123,7 @@ export default function FoodTab({ event }) {
             aria-pressed={m === meal}
             onClick={() => setMeal(m)}
             className={`flex min-h-16 flex-col items-center justify-center rounded-xl border px-2 font-semibold ${
-              m === meal ? 'border-marigold bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft hover:text-ink'
+              m === meal ? 'border-terracotta bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft hover:text-ink'
             }`}
           >
             {MEAL_LABELS[m]}

@@ -324,7 +324,7 @@ function PayStep({ order, onPaid, onBack }) {
                   aria-checked={method === m.id}
                   onClick={() => setMethod(m.id)}
                   className={`flex min-h-16 items-center gap-3 rounded-xl border px-4 text-left ${
-                    method === m.id ? 'border-marigold bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
+                    method === m.id ? 'border-terracotta bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
                   }`}
                 >
                   <m.icon size={22} aria-hidden />
@@ -391,7 +391,7 @@ function PayStep({ order, onPaid, onBack }) {
               aria-checked={method === m.id}
               onClick={() => setMethod(m.id)}
               className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border font-semibold ${
-                method === m.id ? 'border-marigold bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
+                method === m.id ? 'border-terracotta bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
               }`}
             >
               <m.icon size={20} aria-hidden /> {m.label}

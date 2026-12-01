@@ -24,7 +24,7 @@
   --color-terracotta: #cf2a44;    /* red: actions and links (5.2 on white, 4.7 on the grey page) */
   --color-terracotta-dark: #b8243b;
   --color-terracotta-wash: #fdecef;
-  --color-marigold: #d6304a;      /* red marks: borders, dots */
+  --color-marigold: #ef7e92;      /* light red marks: "busy" meters, dots, side rules (red #cf2a44 means "full")*/
   --color-marigold-deep: #3a3c44; /* text on the neutral notice tint */
   --color-marigold-wash: #ececef; /* neutral notices ("pay by", "not open yet") */
   --color-saffron-light: #ffb3bf; /* light red text on charcoal */

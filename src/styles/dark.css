@@ -57,6 +57,8 @@ html[data-theme='dark'] {
 /* Page: plain near-black, no glow */
 html[data-theme='dark'] body { background-color: #141519; color: var(--color-ink); }
 html[data-theme='dark'] body::before { background-image: none; }
+/* the yatra pages force a light page in theme.css (!important): keep them dark here */
+html[data-theme='dark'] body:has(.cg-yatra-theme, .cg-kumbh-theme) { background-color: #141519 !important; }
 
 /* White surfaces written as fixed classes */
 html[data-theme='dark'] :is(.bg-white, .hover\:bg-white:hover, .focus-within\:bg-white:focus-within) { background-color: var(--color-paper); }
@@ -114,8 +116,8 @@ html[data-theme='dark'] :is(input, select, textarea)::placeholder { color: var(-
 /* QR codes are drawn black on white with their own margin (components/QrCode.jsx) and stay
    that way: scanners read dark-on-light most reliably. */
 
-/* The maroon wordmark in the header turns cream, matching the footer's light version */
-html[data-theme='dark'] img[data-logo] { filter: brightness(0) invert(0.94); }
+/* The red wordmark stays red in the dark header (not dimmed like photos) */
+html[data-theme='dark'] img[data-logo] { filter: none; }
 
 /* Kolam behind every page: a light line on the dark page */
 html[data-theme='dark'] { --cg-kolam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23c9d2d3' stroke-width='1.2'%3E%3Crect x='-13' y='-13' width='26' height='26' rx='7' transform='rotate%2845 0 0%29'/%3E%3Crect x='-13' y='19' width='26' height='26' rx='7' transform='rotate%2845 0 32%29'/%3E%3Crect x='-13' y='51' width='26' height='26' rx='7' transform='rotate%2845 0 64%29'/%3E%3Crect x='19' y='-13' width='26' height='26' rx='7' transform='rotate%2845 32 0%29'/%3E%3Crect x='19' y='19' width='26' height='26' rx='7' transform='rotate%2845 32 32%29'/%3E%3Crect x='19' y='51' width='26' height='26' rx='7' transform='rotate%2845 32 64%29'/%3E%3Crect x='51' y='-13' width='26' height='26' rx='7' transform='rotate%2845 64 0%29'/%3E%3Crect x='51' y='19' width='26' height='26' rx='7' transform='rotate%2845 64 32%29'/%3E%3Crect x='51' y='51' width='26' height='26' rx='7' transform='rotate%2845 64 64%29'/%3E%3C/g%3E%3Cg fill='%23c9d2d3'%3E%3Ccircle cx='0' cy='0' r='1.8'/%3E%3Ccircle cx='0' cy='32' r='1.8'/%3E%3Ccircle cx='0' cy='64' r='1.8'/%3E%3Ccircle cx='32' cy='0' r='1.8'/%3E%3Ccircle cx='32' cy='32' r='1.8'/%3E%3Ccircle cx='32' cy='64' r='1.8'/%3E%3Ccircle cx='64' cy='0' r='1.8'/%3E%3Ccircle cx='64' cy='32' r='1.8'/%3E%3Ccircle cx='64' cy='64' r='1.8'/%3E%3Ccircle cx='16' cy='16' r='1'/%3E%3Ccircle cx='16' cy='48' r='1'/%3E%3Ccircle cx='48' cy='16' r='1'/%3E%3Ccircle cx='48' cy='48' r='1'/%3E%3C/g%3E%3C/svg%3E"); }

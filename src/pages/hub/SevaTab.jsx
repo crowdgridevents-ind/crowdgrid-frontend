@@ -154,7 +154,7 @@ export default function SevaTab({ event }) {
         <legend className="field-label">Seva domain</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {Object.entries(DOMAIN_LABELS).map(([k, v]) => (
-            <label key={k} className={`flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 ${form.domain === k ? 'border-marigold bg-marigold-wash' : 'border-line bg-white'}`}>
+            <label key={k} className={`flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 ${form.domain === k ? 'border-terracotta bg-marigold-wash' : 'border-line bg-white'}`}>
               <input type="radio" name="domain" value={k} checked={form.domain === k} onChange={() => setForm({ ...form, domain: k })} className="mt-1.5 h-4 w-4 accent-ink" />
               <span>
                 <span className="font-semibold">{v}</span>

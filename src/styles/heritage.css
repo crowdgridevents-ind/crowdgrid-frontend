@@ -4,20 +4,20 @@
  * and everything stops for visitors who ask for reduced motion.
  */
 :root {
-  /* Mapped onto the style lock (src/index.css): navy frame, saffron accents, white cards. */
-  --hx-maroon: #14504f;        /* deep teal */
-  --hx-maroon-deep: #1b6a6b;   /* teal */
-  --hx-gerua: #b4530f;         /* terracotta: actions */
-  --hx-brass: #e36f1e;         /* marigold: marks only */
-  --hx-brass-light: #ffd9b8;   /* saffron-light: text on navy */
-  --hx-tulsi: #0d6331;
-  --hx-sand: #f4f6fb;          /* mist */
-  --hx-ink: #111c3a;
-  --hx-ink-soft: #454f69;
-  --hx-line: #dde2ec;
+  /* Mapped onto the style lock (src/index.css): charcoal frame, red accents, white cards. */
+  --hx-maroon: #1b1c21;        /* deep charcoal */
+  --hx-maroon-deep: #24252b;   /* charcoal */
+  --hx-gerua: #cf2a44;         /* red: actions */
+  --hx-brass: #cf2a44;         /* red: marks */
+  --hx-brass-light: #ffb3bf;   /* light red: text on charcoal */
+  --hx-tulsi: #1f2024;
+  --hx-sand: #f1f1f4;          /* mist */
+  --hx-ink: #1f2024;
+  --hx-ink-soft: #5b5e66;
+  --hx-line: #e2e2e6;
   --hx-paper: #ffffff;
-  --hx-focus: #1f3f8f;         /* blue, same focus ring as the rest of the site */
-  --hx-shadow: rgba(15, 26, 60, 0.45);
+  --hx-focus: #1f2024;         /* ink, same focus ring as the rest of the site */
+  --hx-shadow: rgba(0, 0, 0, 0.35);
   --hx-display: var(--font-display, "Rozha One", "Mukta", Georgia, serif);
 }
 
@@ -32,7 +32,7 @@
   position: relative;
   height: clamp(280px, 44vw, 500px);
   overflow: hidden;
-  background: #f3b877;
+  background: #f2c4cb;
   isolation: isolate;
   container-type: size; /* every depth below is in cqh, so the scene keeps its proportions at any size */
 }
@@ -63,9 +63,9 @@
   height: 112%;
 }
 /* depth of each layer; the scale undoes the perspective shrink so layers still fill the frame */
-.hx-sky { transform: translateZ(-300cqh) scale(2.75); background: linear-gradient(180deg, #5d4a7a 0%, #b9667a 26%, #ee9a63 52%, #f9cf8c 74%, #fde9bd 100%); }
-.hx-far { transform: translateZ(-60cqh) scale(1.36); fill: #c98a78; opacity: 0.75; }
-.hx-skyline { transform: translateZ(-40cqh) scale(1.24); fill: #1b2750; }
+.hx-sky { transform: translateZ(-300cqh) scale(2.75); background: linear-gradient(180deg, #3a3c44 0%, #7a5560 26%, #c9707f 52%, #f2b3bd 74%, #fde9ec 100%); /* dusky rose sunset */ }
+.hx-far { transform: translateZ(-60cqh) scale(1.36); fill: #b88d96; opacity: 0.75; }
+.hx-skyline { transform: translateZ(-40cqh) scale(1.24); fill: #24252b; }
 .hx-steps { transform: translateZ(-22cqh) scale(1.13); }
 .hx-frame { transform: translateZ(8cqh) scale(0.96); inset: -3%; width: 106%; height: 106%; pointer-events: none; }
 
@@ -80,8 +80,8 @@
   aspect-ratio: 1;
   translate: -50% 0;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff6d8 0%, #ffdf8f 42%, #ffb95a 70%, rgba(255, 170, 80, 0) 72%);
-  box-shadow: 0 0 60px 30px rgba(255, 214, 140, 0.55), 0 0 160px 90px rgba(255, 190, 110, 0.35);
+  background: radial-gradient(circle, #fff7f8 0%, #ffd9df 42%, #ff9fae 70%, rgba(255, 150, 170, 0) 72%);
+  box-shadow: 0 0 60px 30px rgba(255, 205, 214, 0.55), 0 0 160px 90px rgba(255, 175, 190, 0.35);
   animation: hx-sunrise 9s ease-in-out infinite alternate;
 }
 @keyframes hx-sunrise {
@@ -90,7 +90,7 @@
 }
 .hx-flag { fill: var(--hx-brass); }
 .hx-steps-fill { fill: var(--hx-maroon-deep); }
-.hx-step-line { stroke: #2c3c6e; stroke-width: 1.4; opacity: 0.8; }
+.hx-step-line { stroke: #3a3c44; stroke-width: 1.4; opacity: 0.8; }
 
 /* the river is a plane hinged at the bottom edge and laid back, so its top edge meets the ghat */
 .hx-river, .hx-diyas {
@@ -102,7 +102,7 @@
   transform-origin: 50% 100%;
   transform: translateZ(-20.8cqh) rotateX(74deg);
   background:
-    linear-gradient(180deg, #f1b47a 0%, #dc8f6e 7%, #b06a72 17%, #7a4f70 30%, #4c3d63 48%, #3a3157 100%);
+    linear-gradient(180deg, #f2b3bd 0%, #d98b98 7%, #a8647a 17%, #6b4a5c 30%, #3a3442 48%, #24252b 100%);
 }
 /* same plane again, but only as a 3D holder for the upright diyas (a painted plane cannot also hold 3D children) */
 .hx-diyas { background: none; transform-style: preserve-3d; }
@@ -110,7 +110,7 @@
 .hx-river-shine {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(180deg, rgba(255, 236, 200, 0.3) 0 2px, rgba(255, 236, 200, 0) 2px 16px);
+  background: repeating-linear-gradient(180deg, rgba(255, 225, 230, 0.3) 0 2px, rgba(255, 225, 230, 0) 2px 16px);
   -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 42%, #000 58%, transparent 70%);
   mask-image: linear-gradient(90deg, transparent 30%, #000 42%, #000 58%, transparent 70%);
   animation: hx-ripple 5s linear infinite;
@@ -123,7 +123,7 @@
   bottom: 40%;
   width: 4.5%;
   translate: -50% 0;
-  background: linear-gradient(180deg, rgba(255, 233, 180, 0.85), rgba(255, 200, 120, 0.0));
+  background: linear-gradient(180deg, rgba(255, 215, 222, 0.85), rgba(255, 190, 200, 0.0));
   -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 13px);
   mask-image: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 13px);
   filter: blur(1.5px);
@@ -340,11 +340,11 @@
   font-weight: 700;
   text-decoration: none;
 }
-.hx-card-cta:hover { background: #8a3f0b; }
+.hx-card-cta:hover { background: #b8243b; }
 .hx-card-cta:focus-visible { outline: 3px solid var(--hx-focus); outline-offset: 2px; }
 .hx-card:not(.is-front) .hx-card-cta { pointer-events: none; }
 /* every yatra is a pilgrimage, so all wear saffron (style lock: one colour per kind of gathering); the emblem tells them apart */
-.hx-tone-gerua, .hx-tone-tulsi, .hx-tone-brass { --tone: #b4530f; --wash: #fdeedf; }
+.hx-tone-gerua, .hx-tone-tulsi, .hx-tone-brass { --tone: #cf2a44; --wash: #fdecef; }
 
 .hx-ring-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
 .hx-ring-btn {
