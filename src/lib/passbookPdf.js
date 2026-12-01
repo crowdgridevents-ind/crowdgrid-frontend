@@ -29,13 +29,13 @@ const W = [
 export function pdfText(value) {
   return String(value ?? '')
     .replace(/₹\s?/g, 'Rs. ')
-    .replace(/[–—−]/g, '-')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/…/g, '...')
-    .replace(/·/g, '-')
-    .replace(/[  -​  ]/g, ' ')
-    .replace(/[^\x20-\x7e¡-ÿ]/g, '')
+    .replace(/[\u2013\u2014\u2212]/g, '-')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\u2026/g, '...')
+    .replace(/\u00b7/g, '-')
+    .replace(/[\u00a0\u2000-\u200b\u202f\u205f]/g, ' ')
+    .replace(/[^\x20-\x7e\u00a1-\u00ff]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -76,7 +76,7 @@ function wrap(text, size, max, bold) {
 }
 
 const esc = (s) =>
-  s.replace(/[\\()]/g, (m) => `\\${m}`).replace(/[¡-ÿ]/g, (m) => `\\${m.charCodeAt(0).toString(8).padStart(3, '0')}`);
+  s.replace(/[\\()]/g, (m) => `\\${m}`).replace(/[\u00a1-\u00ff]/g, (m) => `\\${m.charCodeAt(0).toString(8).padStart(3, '0')}`);
 
 const hex = (h) => {
   const n = parseInt(h.replace('#', ''), 16);
