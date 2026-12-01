@@ -33,8 +33,22 @@ export const loadRazorpay = () => {
  * onFailure with a message when a payment attempt fails (the window stays open for a retry),
  * and onClose when the person closes the window without paying.
  */
-export const openRazorpay = async (start, { onSuccess, onFailure, onClose }) => {
+// UPI first (UPI ID, QR code, or a UPI app on phones), then cards, net banking and wallets.
+const PAYMENT_BLOCKS = {
+  display: {
+    blocks: {
+      upi: { name: 'Pay with UPI', instruments: [{ method: 'upi' }] },
+      other: { name: 'Cards, net banking and wallets', instruments: [{ method: 'card' }, { method: 'netbanking' }, { method: 'wallet' }] },
+    },
+    sequence: ['block.upi', 'block.other'],
+    preferences: { show_default_blocks: false },
+  },
+};
+
+export const openRazorpay = async (start, { payer, onSuccess, onFailure, onClose }) => {
   const Razorpay = await loadRazorpay();
+  // Details checked on our payment page: Razorpay shows them filled in and locked
+  const prefill = { ...start.prefill, ...(payer || {}) };
   const checkout = new Razorpay({
     key: start.keyId,
     order_id: start.gatewayOrderId,
@@ -42,7 +56,10 @@ export const openRazorpay = async (start, { onSuccess, onFailure, onClose }) => 
     currency: start.currency,
     name: start.name,
     description: start.description,
-    prefill: start.prefill,
+    prefill,
+    readonly: { name: Boolean(prefill.name), contact: Boolean(prefill.contact), email: Boolean(prefill.email) },
+    method: { upi: true, card: true, netbanking: true, wallet: true },
+    config: PAYMENT_BLOCKS,
     theme: { color: '#e36f1e' }, // marigold
     retry: { enabled: true },
     modal: { confirm_close: true, ondismiss: onClose },
