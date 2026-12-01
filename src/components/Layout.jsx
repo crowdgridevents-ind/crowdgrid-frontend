@@ -1,6 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { manualRestoration, restorePosition, savedPosition, trackPosition } from '../lib/scrollMemory';
-import { BarChart3, Briefcase, CalendarHeart, ChefHat, PanelLeftClose, PanelLeftOpen, CalendarPlus, Globe, HandHeart, Inbox, KeyRound, Landmark, LogOut, Menu, MessageCircle, ScanLine, ShieldCheck, ShoppingCart, Tent, Ticket, UserRound, X } from 'lucide-react';
+import { BarChart3, Briefcase, CalendarHeart, ChefHat, PanelLeftClose, PanelLeftOpen, CalendarPlus, Globe, HandHeart, Inbox, KeyRound, Landmark, LogOut, Menu, ScanLine, ShieldCheck, ShoppingCart, Tent, Ticket, UserRound, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ROLE_LABELS, useAuth } from '../lib/auth';
 import { useCart } from '../lib/cart';
@@ -13,6 +13,7 @@ import { LanguageSwitcherButton, applyBackgroundTranslation, useLang, useT } fro
 import { ThemeToggle } from '../lib/theme';
 import Avatar from './Avatar';
 import BackToTop from './BackToTop';
+import HelpChat from './HelpChat';
 
 // Long pages that get the round back-to-top button once scrolled
 const TOTOP_PAGES = ['/', '/events', '/passbook', '/help', '/about'];
@@ -485,16 +486,8 @@ export default function Layout() {
 
       {TOTOP_PAGES.includes(pathname) && <BackToTop />}
 
-      <a
-        href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi, I need help with CrowdGrid.')}`}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Chat with us on WhatsApp"
-        title="Chat with us on WhatsApp"
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#128C7E] text-white shadow-lg shadow-black/20 hover:brightness-105"
-      >
-        <MessageCircle size={28} aria-hidden />
-      </a>
+      {/* Help: a box with common questions and ready answers; WhatsApp and email for anything else */}
+      <HelpChat />
 
       <footer className="cg-foot bg-navy text-teal-mist">
         <div className="shell grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
