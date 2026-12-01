@@ -87,7 +87,12 @@ function SosQueue({ eventId }) {
                 <span>{i.userId?.name}</span>
                 <a className="inline-flex min-h-11 items-center font-semibold text-blue underline" href={`tel:+${i.userId?.countryCode || '91'}${i.userId?.phone}`}>{formatPhone(i.userId?.countryCode, i.userId?.phone)}</a>
               </p>
-              {i.message && <p className="text-ink-soft">"{i.message}"</p>}
+              {i.message && (
+                <p className="text-ink-soft">
+                  "{i.message}"
+                  {i.messageUnclear && <span className="ml-2 rounded bg-marigold/20 px-1.5 text-xs font-semibold text-marigold-deep">may be typed in a hurry</span>}
+                </p>
+              )}
               {i.assignedTo?.name && <p className="text-sm font-semibold">Volunteer: {i.assignedTo.name}</p>}
               {i.location?.lat ? (
                 <a className="inline-flex min-h-11 items-center gap-1 font-semibold text-blue underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${i.location.lat},${i.location.lng}`}>

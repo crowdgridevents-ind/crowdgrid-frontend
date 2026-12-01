@@ -21,6 +21,7 @@ const QrView = lazy(() => import('./pages/QrView'));
 const Account = lazy(() => import('./pages/Account'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const About = lazy(() => import('./pages/About'));
+const Policies = lazy(() => import('./pages/Policies'));
 const Help = lazy(() => import('./pages/Help'));
 const TentMap = lazy(() => import('./pages/staff/TentMap'));
 const HostEvents = lazy(() => import('./pages/staff/HostEvents'));
@@ -71,6 +72,10 @@ export default function App() {
         <Route path="/event/:slug" element={<EventDetail />} />
         <Route path="/about" element={page(About)} />
         <Route path="/help" element={page(Help)} />
+        <Route path="/policies" element={page(Policies)} />
+        <Route path="/policies/:slug" element={page(Policies)} />
+        <Route path="/terms" element={<Navigate to="/policies/terms" replace />} />
+        <Route path="/privacy" element={<Navigate to="/policies/privacy" replace />} />
         <Route path="/yatra/:slug" element={page(Hub)} />
         <Route path="/corporate/:slug" element={page(Corporate)} />
         <Route path="/host-with-us" element={page(HostApply)} />

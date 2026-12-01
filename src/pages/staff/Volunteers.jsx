@@ -194,8 +194,10 @@ function DutyDialog({ data, initial, onClose, onSaved }) {
           </div>
           <div>
             <label htmlFor="d-post" className="field-label">Post <span className="font-normal text-ink-soft">(optional)</span></label>
-            <input id="d-post" className="field" list="d-posts" value={form.post} onChange={set('post')} maxLength={80} placeholder="e.g. Main gate" aria-describedby="d-post-help" aria-invalid={textError(form.post, 'Post', 'label') ? 'true' : 'false'} />
-            {textError(form.post, 'Post', 'label') && <p id="d-post-help" className="mt-1 text-sm font-semibold text-kumkum" role="alert">{textError(form.post, 'Post', 'label')}</p>}
+            <input id="d-post" className="field" list="d-posts" value={form.post} onChange={set('post')} maxLength={80} placeholder="e.g. Main gate" aria-describedby="d-post-help" aria-invalid={form.post.trim().length >= 2 && textError(form.post, 'Post', 'label') ? 'true' : 'false'} />
+            <p id="d-post-help" className={`mt-1 text-sm ${form.post.trim().length >= 2 && textError(form.post, 'Post', 'label') ? 'font-semibold text-kumkum' : 'text-ink-soft'}`} aria-live="polite">
+              {(form.post.trim().length >= 2 && textError(form.post, 'Post', 'label')) || 'Where they stand, e.g. Main gate'}
+            </p>
             <datalist id="d-posts">{POSTS.map((p) => <option key={p} value={p} />)}</datalist>
           </div>
         </div>

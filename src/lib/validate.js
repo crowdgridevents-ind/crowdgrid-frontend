@@ -10,7 +10,8 @@ export const KINDS = {
   name: { re: /^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u, strip: /[^\p{L}\p{M} .'-]/gu, hint: "letters, spaces and . ' - only" },
   place: { re: /^[\p{L}\p{M}\d][\p{L}\p{M}\d .,'&()/#:-]*$/u, strip: /[^\p{L}\p{M}\d .,'&()/#:-]/gu, hint: 'letters, numbers, spaces and , . - / # & ( ) only' },
   code: { re: /^[A-Za-z0-9][A-Za-z0-9 ./-]*$/, strip: /[^A-Za-z0-9 ./-]/g, hint: 'letters, numbers and / . - only' },
-  text: { re: /^[^\p{Cc}]*$/su, strip: null, hint: '' },
+  // free text keeps line breaks and tabs (multi-line boxes); other control characters are refused
+  text: { re: /^(?:[^\p{Cc}]|[\t\n\r])*$/su, strip: null, hint: 'no control characters' },
 };
 
 export const LIMITS = {
@@ -45,7 +46,9 @@ export const cleanText = (value, rule) => {
   const k = KINDS[r.kind || 'text'];
   let s = String(value ?? '');
   if (k.strip) s = s.replace(k.strip, '');
-  s = s.replace(/^\s+/, '').replace(/\s{2,}/g, ' '); // no leading spaces, no double spaces
+  s = s.replace(/^\s+/, '');
+  // no double spaces; free text keeps its line breaks (at most one blank line), other kinds stay on one line
+  s = (r.kind || 'text') === 'text' ? s.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n') : s.replace(/\s{2,}/g, ' ');
   return s.slice(0, r.max);
 };
 
@@ -57,7 +60,7 @@ export const textError = (value, label, rule, { required = false } = {}) => {
   if (v.length < (r.min || 0)) return `${label} needs at least ${r.min} characters`;
   if (v.length > r.max) return `${label} can be at most ${r.max} characters`;
   const k = KINDS[r.kind || 'text'];
-  if (!k.re.test(v)) return `${label} can contain ${k.hint}`;
+  if (!k.re.test(v)) return (r.kind || 'text') === 'text' ? `${label} has a hidden control character. Retype it` : `${label} can contain ${k.hint}`;
   return textQualityError(v, label, qualityOf(r));
 };
 
@@ -69,8 +72,10 @@ export const reasonError = (value, who = 'they') => {
 };
 
 /** Error for a list of names typed with commas ("Ramesh, Lata"), or ''. */
-export const nameListError = (value) => {
-  const names = String(value ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+export const nameListError = (value, maxNames = Infinity) => {
+  // punctuation at either end is ignored, as on the server ("-Raj" is Raj)
+  const names = String(value ?? '').split(',').map((n) => n.trim().replace(/^[\s.'-]+|[\s.'-]+$/g, '')).filter(Boolean);
+  if (names.length > maxNames) return `You entered ${names.length} names for ${maxNames} ${maxNames === 1 ? 'person' : 'people'}. Enter one name per person`;
   for (const [i, n] of names.entries()) {
     const err = textError(n, names.length > 1 ? `Name ${i + 1} ("${n.slice(0, 20)}")` : 'Name', 'personName');
     if (err) return err;

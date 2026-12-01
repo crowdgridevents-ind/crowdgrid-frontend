@@ -269,7 +269,10 @@ function PayStep({ order, onPaid, onBack }) {
         ) : razorpay ? (
           <div className="space-y-2" data-testid="razorpay-pay">
             <p className="flex items-center gap-2 font-semibold"><Lock size={18} aria-hidden /> Secure payment by Razorpay</p>
-            <p className="text-sm text-ink-soft">CrowdGrid never sees your card or UPI details.</p>
+            <p className="text-sm text-ink-soft">
+              CrowdGrid never sees your card or UPI details. Cancellations follow the{' '}
+              <Link to="/policies/refunds" className="font-semibold underline">refund policy</Link>: 100% back 48 hours or more before, 50% from 24 to 48 hours.
+            </p>
 
             <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="pay-how">
               {gw.testMode

@@ -223,6 +223,7 @@ export default function SevaTab({ event }) {
 
       <TextField id="note" label="Anything the control room should know" rule="longText" multiline value={form.note} onChange={(note) => setForm({ ...form, note })} />
 
+      <p className="text-sm text-ink-soft">By sending this you agree to the <Link to="/policies/partners" className="font-semibold underline">organiser, provider and volunteer policy</Link>.</p>
       <button type="submit" className="btn-primary text-lg" disabled={busy || existing === undefined}>
         {busy ? 'Sending…' : 'Apply for seva badge'}
       </button>

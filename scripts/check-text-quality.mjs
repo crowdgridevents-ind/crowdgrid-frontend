@@ -19,6 +19,9 @@ expect(reasonError('ok'), /at least 5 characters/, 'short reason');
 expect(reasonError('qwertyuiop'), /keys pressed/, 'junk reason');
 expect(nameListError('Ramesh, Lata, Aai'), '', 'family names');
 expect(nameListError('Ramesh, WWWWW'), /Name 2/, 'junk second name');
+expect(nameListError('Ramesh, Lata, Aai', 2), /3 names for 2 people/, 'too many names');
+expect(textError('Gate 2 closed.\nUse gate 4.', 'Message', 'message', { required: true }), '', 'line break in a message');
+expect(textError('bad\u0007bell', 'Message', 'message'), /hidden control character/, 'control character');
 
 const twin = `${here}../../crowdgrid-backend/utils/textQuality.js`;
 if (existsSync(twin)) {
@@ -26,5 +29,5 @@ if (existsSync(twin)) {
   if (body(twin) !== body(`${here}../src/lib/textQuality.js`)) { bad++; console.log('The browser and server copies of textQuality.js differ'); }
 }
 const total = Object.values(cases.ok).flat().length + Object.values(cases.bad).flat().length;
-console.log(bad ? `${bad} problem(s)` : `OK: ${total} fixtures and 7 field checks pass`);
+console.log(bad ? `${bad} problem(s)` : `OK: ${total} fixtures and 10 field checks pass`);
 process.exit(bad ? 1 : 0);

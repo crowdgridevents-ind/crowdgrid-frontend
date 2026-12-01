@@ -123,8 +123,9 @@ function AddKitchen({ eventId, onSaved }) {
       </button>
     );
   }
-  const menuProblem = String(form.menu).split(',').map((m) => m.trim()).filter(Boolean)
-    .map((m, i) => textError(m, `Menu item ${i + 1} ("${m.slice(0, 20)}")`, 'label')).find(Boolean) || '';
+  const dishes = String(form.menu).split(',').map((m) => m.trim()).filter(Boolean);
+  const menuProblem = dishes.length > 30 ? `List at most 30 dishes on the menu (you have ${dishes.length})`
+    : dishes.map((m, i) => textError(m, `Menu item ${i + 1} ("${m.slice(0, 20)}")`, 'label')).find(Boolean) || '';
   const submit = async (e) => {
     e.preventDefault();
     setTried(true);
@@ -155,7 +156,7 @@ function AddKitchen({ eventId, onSaved }) {
       <div>
         <label className="field-label" htmlFor="nk-menu">Usual menu <span className="font-normal text-ink-soft">(comma separated)</span></label>
         <input id="nk-menu" className="field" maxLength={600} value={form.menu} onChange={(e) => setForm({ ...form, menu: e.target.value })} placeholder="Khichdi, Puri-Bhaji, Kadhi" aria-describedby="nk-menu-help" aria-invalid={menuProblem ? 'true' : 'false'} />
-        {menuProblem && <p id="nk-menu-help" className="mt-1 text-sm font-semibold text-kumkum" role="alert">{menuProblem}</p>}
+        <p id="nk-menu-help" className={`mt-1 text-sm ${menuProblem ? 'font-semibold text-kumkum' : 'text-ink-soft'}`} aria-live="polite">{menuProblem || 'Up to 30 dishes'}</p>
       </div>
       <div className="flex gap-2 sm:col-span-3">
         <button type="submit" className="btn-primary" disabled={busy}>Add kitchen</button>

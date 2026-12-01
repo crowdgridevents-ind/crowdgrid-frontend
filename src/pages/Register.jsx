@@ -84,6 +84,11 @@ export default function Register() {
           {busy ? 'Creating account…' : 'Create account'}
         </button>
         <p className="text-sm text-ink-soft">
+          By creating an account you agree to the <Link to="/policies/terms" className="font-semibold underline">terms of use</Link>, the{' '}
+          <Link to="/policies/acceptable-use" className="font-semibold underline">acceptable use policy</Link> and the{' '}
+          <Link to="/policies/privacy" className="font-semibold underline">privacy policy</Link>.
+        </p>
+        <p className="text-sm text-ink-soft">
           Running a camp or kitchen? Create an account first, then register your organisation from your profile.
         </p>
         <p className="text-center text-ink-soft">
