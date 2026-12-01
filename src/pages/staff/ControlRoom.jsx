@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 // Walking-lane map loads Leaflet, so it is split into its own chunk
 const LanePanel = lazy(() => import('./LanePanel'));
-import { Armchair, MapPin, RefreshCw } from 'lucide-react';
+import { Armchair, Landmark, MapPin, RefreshCw } from 'lucide-react';
 import API, { errorMessage } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { fmtDateTime, MEAL_LABELS } from '../../lib/format';
@@ -285,6 +285,7 @@ export default function ControlRoom() {
             </select>
           </div>
           <button type="button" className="btn-ghost" onClick={load} aria-label="Refresh"><RefreshCw size={18} /></button>
+          <Link to="/pilgrimages" className="btn-primary"><Landmark size={18} aria-hidden /> Host a pilgrimage</Link>
         </div>
       </div>
       <Notice tone="error">{error}</Notice>

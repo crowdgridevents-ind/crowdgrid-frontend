@@ -38,7 +38,7 @@ const PAGE_ROLES = [
   [/^\/requests/, ['SUPER_ADMIN', 'AUTHORITY']],
   [/^\/register-organisation/, null], // open to everyone
   [/^\/host(\/|$)/, ['SUPER_ADMIN', 'EVENT_HOST', 'ORG_HOST']],
-  [/^\/(control|analytics|helpdesk|volunteers)/, ['SUPER_ADMIN', 'AUTHORITY']],
+  [/^\/(control|analytics|helpdesk|volunteers|pilgrimages)/, ['SUPER_ADMIN', 'AUTHORITY']],
   [/^\/corporate-admin/, ['SUPER_ADMIN', 'CORPORATE_ADMIN', 'ORG_HOST']],
   [/^\/camps\/.+\/map/, ['SUPER_ADMIN', 'AUTHORITY', 'NGO_ADMIN']],
   [/^\/ngo/, ['SUPER_ADMIN', 'NGO_ADMIN']],
