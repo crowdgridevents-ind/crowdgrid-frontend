@@ -22,6 +22,9 @@
     </script>
     <meta name="description" content="CrowdGrid: passes, stays, food, transport and safety for pilgrimages, public events and corporate gatherings." />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- open the connection to the API server while the page loads (saves a DNS + TLS round trip to the USA) -->
+    <link rel="preconnect" href="https://crowdgrid-backend-o5fh.onrender.com" crossorigin />
+    <link rel="dns-prefetch" href="https://crowdgrid-backend-o5fh.onrender.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Two web fonts, loaded without blocking the first paint. Mukta (bundled) shows until they arrive and when offline. -->

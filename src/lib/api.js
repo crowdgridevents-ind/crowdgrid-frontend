@@ -20,7 +20,9 @@ export const assetUrl = (path) => {
   return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
-const API = axios.create({ baseURL: resolveBaseUrl(), timeout: 15000 });
+// 45 s: on the free plan a sleeping server takes up to about a minute to wake, and a
+// request that waits is better than one that fails at 15 s and has to be repeated.
+const API = axios.create({ baseURL: resolveBaseUrl(), timeout: 45000 });
 
 API.interceptors.request.use((req) => {
   const token = localStorage.getItem('cg_token');
@@ -40,6 +42,8 @@ API.interceptors.response.use(
     }
     // something was saved (booked, cancelled, sent): bring the page back to the top
     if (isSaveAction(res.config)) scrollAfterAction();
+    // any change can move seat and bed counts: the next events list is read fresh
+    if ((res.config?.method || 'get').toLowerCase() !== 'get') clearEventsCache();
     return res;
   },
   (err) => {
@@ -66,6 +70,68 @@ export const errorMessage = (err) => {
   }
   if (err?.request && !err?.response) return 'No connection. Check your internet and try again.';
   return 'Something went wrong. Please try again.';
+};
+
+/*
+ * The public events list (GET /events, with or without ?kind=) is read on almost every page.
+ * It is shared instead of fetched again each time:
+ *   - fresh for 20 s: answered from memory, no request;
+ *   - requests made at the same moment share one network call;
+ *   - on a new visit the last list (up to 10 minutes old) is shown at once from this
+ *     browser's storage while a fresh copy loads in the background.
+ * Any successful change (POST, PATCH, DELETE...) clears it. Bookings are always checked live
+ * by the server, so a count shown here can only be briefly out of date, never oversold.
+ */
+const EVENTS_FRESH_MS = 20 * 1000;
+const EVENTS_KEEP_MS = 10 * 60 * 1000;
+const EVENTS_STORE = 'cg_events_cache_v1';
+const eventsCache = new Map(); // params key -> { at, data } | { promise }
+
+const readStore = () => {
+  try { return JSON.parse(localStorage.getItem(EVENTS_STORE) || '{}'); } catch { return {}; }
+};
+const writeStore = (key, at, data) => {
+  try { localStorage.setItem(EVENTS_STORE, JSON.stringify({ ...readStore(), [key]: { at, data } })); } catch { /* storage full or blocked: memory cache still works */ }
+};
+export function clearEventsCache() {
+  eventsCache.clear();
+  try { localStorage.removeItem(EVENTS_STORE); } catch { /* ignore */ }
+}
+const copy = (data) => (typeof structuredClone === 'function' ? structuredClone(data) : JSON.parse(JSON.stringify(data)));
+
+const rawGet = API.get.bind(API);
+API.get = (url, config) => {
+  const params = config?.params;
+  const plain = url === '/events' && (!config || Object.keys(config).every((k) => k === 'params'));
+  if (!plain) return rawGet(url, config);
+  const key = JSON.stringify(params || {});
+  const fetchFresh = () => {
+    const promise = rawGet(url, config).then(
+      (res) => {
+        const at = Date.now();
+        eventsCache.set(key, { at, data: res.data });
+        writeStore(key, at, res.data);
+        return res;
+      },
+      (err) => {
+        eventsCache.delete(key);
+        throw err;
+      }
+    );
+    eventsCache.set(key, { promise });
+    return promise;
+  };
+  const hit = eventsCache.get(key);
+  if (hit?.promise) return hit.promise.then((res) => ({ ...res, data: copy(res.data) }));
+  if (hit && Date.now() - hit.at < EVENTS_FRESH_MS) return Promise.resolve({ data: copy(hit.data), status: 200, cached: true });
+  const stored = readStore()[key];
+  if (!hit && stored && Date.now() - stored.at < EVENTS_KEEP_MS) {
+    // show the last list at once, refresh it in the background for the next read
+    eventsCache.set(key, { at: stored.at, data: stored.data });
+    fetchFresh().catch(() => {});
+    return Promise.resolve({ data: copy(stored.data), status: 200, cached: true });
+  }
+  return fetchFresh().then((res) => ({ ...res, data: copy(res.data) }));
 };
 
 export default API;
