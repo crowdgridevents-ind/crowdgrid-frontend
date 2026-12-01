@@ -93,6 +93,11 @@ function PayStep({ order, onPaid, onBack }) {
       .catch(() => setGw({ provider: 'UNKNOWN' }));
   }, []);
   const razorpay = gw?.provider === 'RAZORPAY';
+  // Razorpay completes UPI QR and app payments only with live keys. With test keys, UPI is practised
+  // on this page instead (the server allows it only while the keys are test keys).
+  const testUpi = razorpay && gw?.testUpi === true && method === 'UPI';
+  const [upiApp, setUpiApp] = useState(''); // GPAY | PHONEPE | PAYTM, or '' to type a UPI ID
+  const [approving, setApproving] = useState(false); // the practice "approve in your UPI app" step
 
   // Payer details for Razorpay, filled from the account and checked before its window opens
   const { user } = useAuth();
@@ -108,7 +113,12 @@ function PayStep({ order, onPaid, onBack }) {
   const show = (f) => tried || touched[f];
 
   const errors = razorpay
-    ? { name: payerNameError(payer.name), phone: phoneError(payer.countryCode, payer.phone), email: emailError(payer.email) }
+    ? {
+        name: payerNameError(payer.name),
+        phone: phoneError(payer.countryCode, payer.phone),
+        email: emailError(payer.email),
+        ...(testUpi && !upiApp ? { upi: upiIdError(upiId) } : {}),
+      }
     : method === 'UPI'
       ? { upi: upiIdError(upiId) }
       : { number: cardNumberError(card.number), expiry: expiryError(card.expiry), cvv: cvvError(card.cvv) };
@@ -158,6 +168,29 @@ function PayStep({ order, onPaid, onBack }) {
     }
   };
 
+  // Test UPI: an app button leads to a practice approval step; a typed UPI ID is paid straight away
+  const TEST_HANDLES = { GPAY: 'test@okaxis', PHONEPE: 'test@ybl', PAYTM: 'test@paytm' };
+  const sendTestUpi = async (id) => {
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await API.post(`/orders/${order._id}/pay`, { method: 'UPI', upiId: id, testUpi: true });
+      onPaid(data);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+      setApproving(false);
+    }
+  };
+  const payTestUpi = (e) => {
+    e.preventDefault();
+    if (!checkFields()) return;
+    setError('');
+    if (upiApp) setApproving(true);
+    else sendTestUpi(upiId.trim());
+  };
+
   const pay = async (e) => {
     e.preventDefault();
     if (!checkFields()) return;
@@ -175,7 +208,7 @@ function PayStep({ order, onPaid, onBack }) {
   };
 
   return (
-    <form onSubmit={razorpay ? payWithRazorpay : pay} className="space-y-5" noValidate>
+    <form onSubmit={testUpi ? payTestUpi : razorpay ? payWithRazorpay : pay} className="space-y-5" noValidate>
       <div className="panel p-5">
         <h2 className="text-lg font-bold">Order summary</h2>
         {order.expiresAt && (
@@ -233,7 +266,43 @@ function PayStep({ order, onPaid, onBack }) {
                 </button>
               ))}
             </div>
-            {method === 'UPI' && (
+            {testUpi && (
+              <div className="space-y-3 rounded-xl border border-line p-4" data-testid="test-upi">
+                <p className="text-sm">
+                  <b>Test UPI.</b> Razorpay runs UPI apps and QR codes only with live keys, so in test mode you pay here. No real money moves.
+                </p>
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="UPI app">
+                  {[
+                    { id: 'GPAY', label: 'GPay' },
+                    { id: 'PHONEPE', label: 'PhonePe' },
+                    { id: 'PAYTM', label: 'Paytm' },
+                  ].map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={upiApp === a.id}
+                      onClick={() => setUpiApp(upiApp === a.id ? '' : a.id)}
+                      className={`min-h-12 rounded-xl border font-semibold ${
+                        upiApp === a.id ? 'border-marigold bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
+                      }`}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+                {!upiApp && (
+                  <Field
+                    id="upi" label="Or enter a UPI ID" type="text" inputMode="email" autoComplete="off" autoCapitalize="none"
+                    spellCheck={false} maxLength={100} placeholder="success@razorpay" value={upiId}
+                    onChange={(e) => setUpiId(e.target.value.replace(/[^a-zA-Z0-9.@_-]/g, ''))}
+                    onBlur={touch('upi')} error={errors.upi} show={show('upi')}
+                    hint="success@razorpay pays; failure@razorpay is declined"
+                  />
+                )}
+              </div>
+            )}
+            {method === 'UPI' && !testUpi && (
               <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="upi-how">
                 {isPhone()
                   ? 'Tap GPay, PhonePe or Paytm in the next window. Your UPI app opens; approve the payment there with your UPI PIN, then come back here.'
@@ -265,7 +334,7 @@ function PayStep({ order, onPaid, onBack }) {
 
             {gw.testMode && (
               <p className="rounded-xl bg-mist p-3 text-sm text-ink-soft">
-                <b>Test mode, no real money.</b> Razorpay completes UPI QR and app payments only in Live mode, so in Test mode the UPI window may not finish. To test a payment, choose Card and use 4111 1111 1111 1111 with any future expiry and any CVV.
+                <b>Test mode, no real money.</b> UPI is paid on this page (Test UPI above). For cards, Razorpay's window opens: use 4111 1111 1111 1111 with any future expiry and any CVV.
               </p>
             )}
             {gw.ready === false && <Notice tone="error">Online payments are not set up yet. Please try again later.</Notice>}
@@ -327,9 +396,23 @@ function PayStep({ order, onPaid, onBack }) {
         </>
         )}
         <Notice tone="error">{error}</Notice>
-        <button type="submit" className="btn-primary w-full text-lg" disabled={busy || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
+        {approving && (
+          <div className="space-y-3 rounded-xl border-2 border-marigold p-4 text-center" role="dialog" aria-label="Approve the payment" data-testid="test-upi-approve">
+            <p className="font-semibold">
+              {({ GPAY: 'GPay', PHONEPE: 'PhonePe', PAYTM: 'Paytm' })[upiApp]} (test): pay {rupees(order.total)} to CrowdGrid?
+            </p>
+            <p className="text-sm text-ink-soft">In live mode your UPI app opens here and you approve with your UPI PIN.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="btn-ghost" disabled={busy} onClick={() => sendTestUpi('fail@upi')}>Decline</button>
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => sendTestUpi(TEST_HANDLES[upiApp])}>
+                {busy ? 'Paying…' : 'Approve'}
+              </button>
+            </div>
+          </div>
+        )}
+        <button type="submit" className={`btn-primary w-full text-lg ${approving ? 'hidden' : ''}`} disabled={busy || approving || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
           <Lock size={18} aria-hidden />{' '}
-          {busy ? (razorpay ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
+          {busy ? (razorpay && !testUpi ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
         </button>
         <button type="button" className="btn-ghost w-full" disabled={busy} onClick={onBack}>Back to cart</button>
       </div>
