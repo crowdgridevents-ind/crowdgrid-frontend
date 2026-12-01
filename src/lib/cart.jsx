@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { scrollAfterAction } from './scrollTop';
 
 /**
  * Cart for paid items (paid camps, bus passes). Kept on this device only.
@@ -40,7 +41,10 @@ export function CartProvider({ children }) {
       count: items.length,
       total: items.reduce((s, i) => s + (i.estimate || 0), 0),
       /** Adds an item; the same camp or route replaces its earlier line. */
-      add: (item) => update((prev) => [...prev.filter((i) => i.key !== item.key), item].slice(-10)),
+      add: (item) => {
+        update((prev) => [...prev.filter((i) => i.key !== item.key), item].slice(-10));
+        scrollAfterAction(); // added to cart: back to the top, where the cart count shows it
+      },
       remove: (key) => update((prev) => prev.filter((i) => i.key !== key)),
       clear: () => update(() => []),
     }),

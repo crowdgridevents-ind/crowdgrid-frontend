@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isSaveAction, scrollAfterAction } from './scrollTop';
 
 // Ensure baseURL always ends with /api when an absolute URL is specified
 export const resolveBaseUrl = () => {
@@ -37,6 +38,8 @@ API.interceptors.response.use(
       err.response = res;
       return Promise.reject(err);
     }
+    // something was saved (booked, cancelled, sent): bring the page back to the top
+    if (isSaveAction(res.config)) scrollAfterAction();
     return res;
   },
   (err) => {

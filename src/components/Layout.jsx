@@ -12,6 +12,7 @@ import GuidedTour, { openTour } from './GuidedTour';
 import { LanguageSwitcherButton, applyBackgroundTranslation, useLang, useT } from '../lib/i18n';
 import { ThemeToggle } from '../lib/theme';
 import Avatar from './Avatar';
+import BackToTop from './BackToTop';
 import SearchSuggest from './SearchSuggest';
 
 /**
@@ -478,6 +479,8 @@ export default function Layout() {
           )}
         </main>
       </div>
+
+      {pathname === '/' && <BackToTop />}
 
       <a
         href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi, I need help with CrowdGrid.')}`}
