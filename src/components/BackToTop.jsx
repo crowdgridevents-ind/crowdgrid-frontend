@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { scrollToTop } from '../lib/scrollTop';
 
-/** Round "back to top" button: appears once the page has been scrolled down a screen. */
+/** Round "back to top" button: appears once the page has been scrolled down half a screen (400px at most). */
 export default function BackToTop() {
   const [show, setShow] = useState(false);
   useEffect(() => {
     let frame = 0;
     const check = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setShow(window.scrollY > window.innerHeight * 0.8));
+      frame = requestAnimationFrame(() => setShow(window.scrollY > Math.min(400, window.innerHeight * 0.5)));
     };
     check();
     window.addEventListener('scroll', check, { passive: true });
