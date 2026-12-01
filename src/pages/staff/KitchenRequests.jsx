@@ -5,6 +5,8 @@ import { formatPhone } from '../../lib/phone';
 import { fmtDate } from '../../lib/format';
 import Notice, { Loading } from '../../components/Notice';
 import { PROGRAMME_TYPES } from '../hub/ProgrammesTab';
+import { ReasonField } from '../../components/Fields';
+import { reasonError } from '../../lib/validate';
 
 /*
  * Tabs of the Requests page for kitchen services and programmes for pilgrims:
@@ -66,12 +68,8 @@ function Decide({ url, name, approveLabel, onDone }) {
         </div>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="flex-1">
-            <label className="field-label" htmlFor={`r-${id}`}>Reason (they see this)</label>
-            <input id={`r-${id}`} className="field" autoFocus maxLength={200} aria-describedby={`r-${id}-hint`} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <p id={`r-${id}-hint`} className="mt-1 text-sm text-ink-soft">At least 5 characters.</p>
-          </div>
-          <button type="button" className="btn-primary bg-kumkum" disabled={busy || reason.trim().length < 5} onClick={() => send('REJECTED')}>Reject</button>
+          <ReasonField id={`r-${id}`} label="Reason (they see this)" who="they" max={200} value={reason} onChange={setReason} />
+          <button type="button" className="btn-primary bg-kumkum" disabled={busy || Boolean(reasonError(reason, 'they'))} onClick={() => send('REJECTED')}>Reject</button>
           <button type="button" className="btn-ghost" disabled={busy} onClick={() => setRejecting(false)}>Back</button>
         </div>
       )}

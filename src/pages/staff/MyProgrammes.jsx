@@ -7,6 +7,8 @@ import { fmtDate, fmtDateTime } from '../../lib/format';
 import PageTitle from '../../components/PageTitle';
 import Notice, { Loading } from '../../components/Notice';
 import { PROGRAMME_TYPES } from '../hub/ProgrammesTab';
+import { TextField } from '../../components/Fields';
+import { firstError, textError } from '../../lib/validate';
 
 /*
  * Programmes for pilgrims, for the organisation holding them: ask to hold one at a yatra (the
@@ -92,9 +94,19 @@ function AskForm({ yatras, onSent }) {
   const [form, setForm] = useState({ ...EMPTY, eventId: yatras[0]?._id || '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [tried, setTried] = useState(false);
   const put = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const set = (k) => (value) => setForm((f) => ({ ...f, [k]: value }));
   const submit = async (e) => {
     e.preventDefault();
+    setTried(true);
+    const problem = firstError(
+      textError(form.title, 'Title', 'title', { required: true }),
+      textError(form.venue, 'Place', 'venue', { required: true }),
+      textError(form.sector, 'Sector', 'campName'),
+      textError(form.description, 'About it', 'longText'),
+    );
+    if (problem) return setError(problem);
     setBusy(true);
     setError('');
     try {
@@ -123,10 +135,7 @@ function AskForm({ yatras, onSent }) {
           {Object.entries(PROGRAMME_TYPES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
-      <div className="sm:col-span-2">
-        <label className="field-label" htmlFor="pg-title">Title</label>
-        <input id="pg-title" className="field" maxLength={100} value={form.title} onChange={put('title')} placeholder="e.g. Maha Bhandara at Tapovan" />
-      </div>
+      <TextField id="pg-title" className="sm:col-span-2" label="Title" rule="title" required showErrors={tried} value={form.title} onChange={set('title')} placeholder="e.g. Maha Bhandara at Tapovan" />
       <div>
         <label className="field-label" htmlFor="pg-date">Day</label>
         <input id="pg-date" type="date" className="field" value={form.date} onChange={put('date')} />
@@ -141,22 +150,13 @@ function AskForm({ yatras, onSent }) {
           <input id="pg-to" type="time" className="field" value={form.endTime} onChange={put('endTime')} />
         </div>
       </div>
-      <div>
-        <label className="field-label" htmlFor="pg-venue">Place</label>
-        <input id="pg-venue" className="field" maxLength={120} value={form.venue} onChange={put('venue')} placeholder="e.g. Langar ground, Tapovan" />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="pg-sector">Sector <span className="font-normal text-ink-soft">(optional)</span></label>
-        <input id="pg-sector" className="field" maxLength={80} value={form.sector} onChange={put('sector')} placeholder="e.g. Sector 2 - Tapovan Sadhugram" />
-      </div>
+      <TextField id="pg-venue" label="Place" rule="venue" required showErrors={tried} value={form.venue} onChange={set('venue')} placeholder="e.g. Langar ground, Tapovan" />
+      <TextField id="pg-sector" label="Sector" rule="campName" showErrors={tried} value={form.sector} onChange={set('sector')} placeholder="e.g. Sector 2 - Tapovan Sadhugram" />
       <div>
         <label className="field-label" htmlFor="pg-cap">Free places for pilgrims</label>
         <input id="pg-cap" className="field" inputMode="numeric" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="e.g. 300" />
       </div>
-      <div className="sm:col-span-2">
-        <label className="field-label" htmlFor="pg-about">About it <span className="font-normal text-ink-soft">(optional)</span></label>
-        <textarea id="pg-about" rows={2} maxLength={500} className="field py-3" value={form.description} onChange={put('description')} placeholder="What pilgrims will find, what to bring." />
-      </div>
+      <TextField id="pg-about" className="sm:col-span-2" label="About it" rule="longText" multiline rows={2} showErrors={tried} value={form.description} onChange={set('description')} placeholder="What pilgrims will find, what to bring." />
       <div className="sm:col-span-2">
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send to the District Control Room'}</button>
       </div>

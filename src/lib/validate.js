@@ -1,6 +1,9 @@
 // Input rules shared by every form.
 // Keep in sync with crowdgrid-backend/utils/validate.js (the server checks the same rules).
 import { phoneError } from './phone';
+import { textQualityError } from './textQuality';
+
+export { textQualityError };
 
 /** Allowed characters per kind of field, and how to strip anything else while typing. */
 export const KINDS = {
@@ -11,17 +14,28 @@ export const KINDS = {
 };
 
 export const LIMITS = {
-  personName: { min: 2, max: 80, kind: 'name' },
-  city: { min: 2, max: 60, kind: 'name' },
-  title: { min: 3, max: 100, kind: 'text' },
-  venue: { min: 2, max: 120, kind: 'place' },
-  address: { min: 5, max: 200, kind: 'place' },
-  orgName: { min: 2, max: 120, kind: 'place' },
-  campName: { min: 2, max: 120, kind: 'place' },
-  regNumber: { min: 2, max: 40, kind: 'code' },
-  shortText: { min: 0, max: 120, kind: 'text' },
-  longText: { min: 0, max: 500, kind: 'text' },
+  personName: { min: 2, max: 80, kind: 'name', quality: 'name' },
+  city: { min: 2, max: 60, kind: 'name', quality: 'name' },
+  title: { min: 3, max: 100, kind: 'text', quality: 'title' },
+  venue: { min: 2, max: 120, kind: 'place', quality: 'place' },
+  address: { min: 5, max: 200, kind: 'place', quality: 'place' },
+  orgName: { min: 2, max: 120, kind: 'place', quality: 'place' },
+  campName: { min: 2, max: 120, kind: 'place', quality: 'place' },
+  regNumber: { min: 2, max: 40, kind: 'code', quality: 'code' },
+  shortText: { min: 0, max: 120, kind: 'text', quality: 'text' },
+  longText: { min: 0, max: 500, kind: 'text', quality: 'text' },
+  // rejection reasons, control-room notes and messages: real sentences
+  reason: { min: 5, max: 300, kind: 'text', quality: 'text' },
+  message: { min: 3, max: 280, kind: 'text', quality: 'text' },
+  // short labels: a duty post, a session or menu item
+  label: { min: 2, max: 80, kind: 'text', quality: 'title' },
+  // SOS notes: only plain key-mashing is caught, and the alert is never blocked by it
+  sosMessage: { min: 0, max: 300, kind: 'text', quality: 'lenient' },
 };
+
+/** Junk-text profile for a rule, by its kind when the rule names none. */
+const QUALITY_BY_KIND = { name: 'name', place: 'place', code: 'code', text: 'text' };
+const qualityOf = (r) => (r.quality === undefined ? QUALITY_BY_KIND[r.kind || 'text'] : r.quality);
 
 const ruleOf = (rule) => (typeof rule === 'string' ? LIMITS[rule] : rule);
 
@@ -44,6 +58,23 @@ export const textError = (value, label, rule, { required = false } = {}) => {
   if (v.length > r.max) return `${label} can be at most ${r.max} characters`;
   const k = KINDS[r.kind || 'text'];
   if (!k.re.test(v)) return `${label} can contain ${k.hint}`;
+  return textQualityError(v, label, qualityOf(r));
+};
+
+/** A rejection reason the applicant will read: at least 5 characters of real words. */
+export const reasonError = (value, who = 'they') => {
+  const v = String(value ?? '').trim();
+  if (v.length < 5) return `Give a reason of at least 5 characters: ${who} will read it`;
+  return textError(v, 'Reason', 'reason', { required: true });
+};
+
+/** Error for a list of names typed with commas ("Ramesh, Lata"), or ''. */
+export const nameListError = (value) => {
+  const names = String(value ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+  for (const [i, n] of names.entries()) {
+    const err = textError(n, names.length > 1 ? `Name ${i + 1} ("${n.slice(0, 20)}")` : 'Name', 'personName');
+    if (err) return err;
+  }
   return '';
 };
 
@@ -75,20 +106,8 @@ export const emailError = (value) => (value && !EMAIL_RE.test(String(value).trim
 
 // ---------- Payment fields ----------
 
-const KEYBOARD_RUNS = ['qwert', 'werty', 'asdfg', 'sdfgh', 'dfghj', 'fghjk', 'ghjkl', 'zxcvb', 'xcvbn', 'cvbnm', 'abcde', 'bcdef'];
-
-/**
- * True for text that is clearly not a real name: the same letter 4+ times in a row, keyboard runs
- * (asdfg, qwert), a Latin word of 5+ letters without a vowel, or 5+ consonants in a row.
- * Names in Indian scripts (Devanagari etc.) only get the repeated-letter check.
- */
-export const looksLikeGibberish = (value) => {
-  const v = String(value ?? '').trim().toLowerCase();
-  if (/(\p{L})\1{3,}/u.test(v)) return true;
-  if (/^[a-z\s.'-]+$/.test(v) && !/[aeiouy]/.test(v)) return true; // Latin letters but no vowel at all
-  if (KEYBOARD_RUNS.some((run) => v.replace(/\s/g, '').includes(run))) return true;
-  return v.split(/[\s.'-]+/).some((w) => /^[a-z]+$/.test(w) && ((w.length >= 5 && !/[aeiouy]/.test(w)) || /[^aeiouy]{5,}/.test(w)));
-};
+/** True for text that is clearly not a real name (WWWW, qwerty, xkcdfg, lalala); same rules as every name field. */
+export const looksLikeGibberish = (value) => Boolean(textQualityError(String(value ?? '').trim(), 'Name', 'name'));
 
 /** Payer's full name: letters only, at least two letters, and not gibberish. */
 export const payerNameError = (value) => {

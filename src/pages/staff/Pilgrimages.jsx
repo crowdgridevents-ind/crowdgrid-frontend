@@ -15,6 +15,7 @@ import { useConfirm } from '../../lib/confirm';
 // Same rules as the server (crowdgrid-backend/modules/event/event.service.js validateYatra)
 const DESC_MIN = 50;
 const DESC_MAX = 500;
+const TIP_RULE = { min: 0, max: 200, kind: 'text' };
 const MAX_DAYS = 730;
 const MAX_SECTORS = 20;
 const MAX_KEY_DATES = 12;
@@ -24,6 +25,7 @@ const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00+05:30`) - new 
 /** A list of short text rows the host can add to and remove from (sectors, tips). */
 function RowList({ idPrefix, label, items, onChange, max, placeholder, rule = 'venue', addLabel }) {
   const update = (i, v) => onChange(items.map((x, j) => (j === i ? v : x)));
+  const errorOf = (value, i) => (String(value).trim() ? textError(value, `${label} ${i + 1}`, rule === 'tip' ? TIP_RULE : rule) : '');
   return (
     <div className="space-y-2">
       {items.map((value, i) => (
@@ -36,7 +38,10 @@ function RowList({ idPrefix, label, items, onChange, max, placeholder, rule = 'v
               value={value}
               placeholder={placeholder}
               onChange={(e) => update(i, rule === 'tip' ? e.target.value.slice(0, 200) : cleanText(e.target.value, rule))}
+              aria-invalid={errorOf(value, i) ? 'true' : 'false'}
+              aria-describedby={`${idPrefix}-${i}-help`}
             />
+            {errorOf(value, i) && <p id={`${idPrefix}-${i}-help`} className="mt-1 text-sm font-semibold text-kumkum" role="alert">{errorOf(value, i)}</p>}
           </div>
           <button type="button" className="btn-ghost min-h-11 px-3" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${label.toLowerCase()} ${i + 1}`}>
             <Trash2 size={18} aria-hidden />
@@ -106,6 +111,8 @@ function PilgrimageForm({ onCreated, onCancel }) {
     .map((k) => {
       if (!k.label.trim() && !k.date) return '';
       if (!k.label.trim()) return 'Give every key date a name';
+      const labelProblem = textError(k.label, 'Key date name', 'shortText');
+      if (labelProblem) return labelProblem;
       if (!k.date) return `Choose a date for "${k.label}"`;
       if (k.date < days.first || k.date > days.last) return `"${k.label}" must fall within the pilgrimage`;
       return '';
@@ -121,6 +128,7 @@ function PilgrimageForm({ onCreated, onCancel }) {
       textError(form.title, 'Name of the pilgrimage', 'title', { required: true }),
       textError(form.tagline, 'Tagline', 'shortText'),
       descLen < DESC_MIN || descLen > DESC_MAX ? `Description must have ${DESC_MIN} to ${DESC_MAX} characters; it has ${descLen}` : '',
+      textError(form.description, 'Description', { min: 0, max: DESC_MAX, kind: 'text' }),
       datesError,
       textError(form.venue, 'Main site', 'venue', { required: true }),
       textError(form.address, 'Street / landmark', 'address'),
@@ -130,6 +138,7 @@ function PilgrimageForm({ onCreated, onCancel }) {
       intError(form.dailyCostEstimate, 'Cost per pilgrim per day', { min: 0, max: 100000 }),
       sectorError,
       keyDateError,
+      ...tips.map((t, i) => (t.trim() ? textError(t, `Tip ${i + 1}`, TIP_RULE) : '')),
     );
     if (problem) {
       setError(`Please fix this first. ${problem}`);
@@ -190,6 +199,9 @@ function PilgrimageForm({ onCreated, onCancel }) {
             placeholder="What pilgrims come for, what happens each day, and who is organising it."
             required
           />
+          {descLen >= DESC_MIN && textError(form.description, 'Description', { min: 0, max: DESC_MAX, kind: 'text' }) && (
+            <p className="mt-1 text-sm font-semibold text-kumkum" role="alert">{textError(form.description, 'Description', { min: 0, max: DESC_MAX, kind: 'text' })}</p>
+          )}
           <p className={`mt-1 text-right text-sm tabular-nums ${descLen < DESC_MIN ? 'font-semibold text-kumkum' : 'text-tulsi'}`}>
             {descLen}/{DESC_MAX} characters (minimum {DESC_MIN})
           </p>

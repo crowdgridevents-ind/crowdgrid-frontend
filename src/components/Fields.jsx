@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { cleanText, intError, LIMITS, pinError, textError } from '../lib/validate';
+import { cleanText, intError, LIMITS, pinError, reasonError, textError } from '../lib/validate';
 
 /**
  * Form fields with the same rules as the server:
  *   TextField   - strips characters the field never accepts, live character counter
  *   NumberField - digits only (no e, +, -, decimals), min/max shown as you type
  *   PinField    - Indian 6-digit PIN code
+ *   ReasonField - a rejection reason the applicant will read (5+ characters, real words)
+ * Text fields also refuse junk: WWWWWW, qwerty, !!!!!!, the same word over and over
+ * (lib/textQuality.js), each with a message saying what to fix.
  * Errors appear after leaving the field, or for every field once `showErrors` is set
  * (the parent sets it when the user presses submit).
  */
@@ -26,7 +29,7 @@ function useTouched() {
 
 export function TextField({
   id, label, value, onChange, rule, required = false, showErrors = false, placeholder, hint,
-  multiline = false, rows = 3, autoComplete, className = '', optionalLabel = true,
+  multiline = false, rows = 3, autoComplete, className = '', optionalLabel = true, list, autoFocus = false,
 }) {
   const r = typeof rule === 'string' ? LIMITS[rule] : rule;
   const [touched, touch] = useTouched();
@@ -46,6 +49,8 @@ export function TextField({
         value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        list={list}
+        autoFocus={autoFocus}
         maxLength={r.max}
         onChange={(e) => onChange(cleanText(e.target.value, r))}
         onBlur={(e) => { touch(); const t = e.target.value.trim(); if (t !== e.target.value) onChange(t); }}
@@ -134,6 +139,35 @@ export function PinField({ id, label = 'PIN code', value, onChange, required = f
       <Help id={`${id}-help`} error={error} show={show}>
         <span>6 digits</span>
         <span className="tabular-nums">{String(value || '').length}/6</span>
+      </Help>
+    </div>
+  );
+}
+
+/** Reason shown to an applicant when their request is rejected. Pair the submit button with `reasonError`. */
+export function ReasonField({ id, label, who, value, onChange, max = 120, placeholder, autoFocus = true, className = 'flex-1' }) {
+  const [touched, touch] = useTouched();
+  const error = reasonError(value, who);
+  const typed = String(value ?? '').trim().length;
+  const show = Boolean(error) && (touched || typed >= 5);
+  return (
+    <div className={className}>
+      <label className="field-label" htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className={`field ${show ? 'border-kumkum' : ''}`}
+        autoFocus={autoFocus}
+        maxLength={max}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' '))}
+        onBlur={() => { if (typed) touch(); }}
+        aria-invalid={show ? 'true' : 'false'}
+        aria-describedby={`${id}-hint`}
+      />
+      <Help id={`${id}-hint`} error={error} show={show}>
+        <span>At least 5 characters, in words.</span>
+        <span className="tabular-nums">{String(value ?? '').length}/{max}</span>
       </Help>
     </div>
   );

@@ -5,6 +5,8 @@ import { useAuth } from '../../lib/auth';
 import { DOMAIN_LABELS, fmtDate, nextYatraDays } from '../../lib/format';
 import Notice from '../../components/Notice';
 import useLoginGate from './useLoginGate';
+import { TextField } from '../../components/Fields';
+import { textError } from '../../lib/validate';
 
 const DOMAIN_HELP = {
   CROWD_CONTROL: 'Guide queues at ghats and gates',
@@ -71,6 +73,8 @@ export default function SevaTab({ event }) {
     if (!/^[A-Za-z0-9]{4}$/.test(form.idLast4.trim())) return setError('Enter only the last 4 characters of your ID number');
     if (!idCard) return setError('Add a photo of your ID card');
     if (idCard.size > MAX_ID_BYTES) return setError('The ID photo is too large. Use a file under 2 MB.');
+    const noteProblem = textError(form.note, 'Your note', 'longText');
+    if (noteProblem) return setError(noteProblem);
     setBusy(true);
     try {
       const body = new FormData();
@@ -217,10 +221,7 @@ export default function SevaTab({ event }) {
         </div>
       </fieldset>
 
-      <div>
-        <label htmlFor="note" className="field-label">Anything the control room should know (optional)</label>
-        <textarea id="note" rows={3} className="field py-3" maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-      </div>
+      <TextField id="note" label="Anything the control room should know" rule="longText" multiline value={form.note} onChange={(note) => setForm({ ...form, note })} />
 
       <button type="submit" className="btn-primary text-lg" disabled={busy || existing === undefined}>
         {busy ? 'Sending…' : 'Apply for seva badge'}

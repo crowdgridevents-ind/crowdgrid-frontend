@@ -9,6 +9,7 @@ import { formatPhone } from '../../lib/phone';
 import Notice, { Loading } from '../../components/Notice';
 import PageTitle from '../../components/PageTitle';
 import { useCelebrate } from '../../components/SuccessSplash';
+import { textError } from '../../lib/validate';
 
 /*
  * District control room: volunteers. Live status of every approved volunteer, duty posts and
@@ -139,6 +140,8 @@ function DutyDialog({ data, initial, onClose, onSaved }) {
     const start = new Date(form.start);
     if (Number.isNaN(start.getTime())) return setError('Choose a start time');
     const end = new Date(start.getTime() + Number(form.hours) * 3600000);
+    const postProblem = textError(form.post, 'Post', 'label');
+    if (postProblem) return setError(postProblem);
     setBusy(true);
     try {
       const body = { sector: form.sector, post: form.post, start: start.toISOString(), end: end.toISOString() };
@@ -191,7 +194,8 @@ function DutyDialog({ data, initial, onClose, onSaved }) {
           </div>
           <div>
             <label htmlFor="d-post" className="field-label">Post <span className="font-normal text-ink-soft">(optional)</span></label>
-            <input id="d-post" className="field" list="d-posts" value={form.post} onChange={set('post')} maxLength={80} placeholder="e.g. Main gate" />
+            <input id="d-post" className="field" list="d-posts" value={form.post} onChange={set('post')} maxLength={80} placeholder="e.g. Main gate" aria-describedby="d-post-help" aria-invalid={textError(form.post, 'Post', 'label') ? 'true' : 'false'} />
+            {textError(form.post, 'Post', 'label') && <p id="d-post-help" className="mt-1 text-sm font-semibold text-kumkum" role="alert">{textError(form.post, 'Post', 'label')}</p>}
             <datalist id="d-posts">{POSTS.map((p) => <option key={p} value={p} />)}</datalist>
           </div>
         </div>
@@ -264,11 +268,15 @@ function Coverage({ data, onAssign }) {
 function Broadcast({ data, onSent }) {
   const [sector, setSector] = useState('');
   const [message, setMessage] = useState('');
+  // shown once something is typed; an empty box just keeps the button off
+  const msgProblem = message.trim().length >= 3 ? textError(message, 'Message', 'message') : '';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const send = async (e) => {
     e.preventDefault();
     setError('');
+    const problem = textError(message, 'Message', 'message', { required: true });
+    if (problem) return setError(problem);
     setBusy(true);
     try {
       await API.post('/volunteer/broadcasts', { eventId: data.eventId, sector, message });
@@ -294,10 +302,12 @@ function Broadcast({ data, onSent }) {
         </div>
         <div>
           <label htmlFor="bc-msg" className="field-label">Message</label>
-          <textarea id="bc-msg" className="field min-h-24" maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. Ramkund gate 2 closed. Send pilgrims to gate 4." required />
-          <p className="mt-1 text-right text-sm tabular-nums text-ink-soft">{message.length}/280</p>
+          <textarea id="bc-msg" className="field min-h-24" maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="e.g. Ramkund gate 2 closed. Send pilgrims to gate 4." required aria-describedby="bc-msg-help" aria-invalid={msgProblem ? 'true' : 'false'} />
+          <p id="bc-msg-help" className={`mt-1 flex justify-between gap-3 text-sm ${msgProblem ? 'font-semibold text-kumkum' : 'text-ink-soft'}`} role={msgProblem ? 'alert' : undefined}>
+            <span>{msgProblem}</span><span className="tabular-nums">{message.length}/280</span>
+          </p>
         </div>
-        <button type="submit" className="btn-ink w-full" disabled={busy || message.trim().length < 3}>{busy ? 'Sending…' : 'Send message'}</button>
+        <button type="submit" className="btn-ink w-full" disabled={busy || message.trim().length < 3 || Boolean(msgProblem)}>{busy ? 'Sending…' : 'Send message'}</button>
       </form>
       <h3 className="mt-5 font-bold">Sent recently</h3>
       {data.broadcasts.length ? (

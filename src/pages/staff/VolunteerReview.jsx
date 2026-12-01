@@ -4,6 +4,8 @@ import API, { errorMessage } from '../../lib/api';
 import { DOMAIN_LABELS, fmtDate } from '../../lib/format';
 import { formatPhone } from '../../lib/phone';
 import Notice, { Loading } from '../../components/Notice';
+import { ReasonField } from '../../components/Fields';
+import { reasonError } from '../../lib/validate';
 
 /*
  * Seva volunteers. The District Control Room (and the Super Admin) approves them after looking at the
@@ -108,12 +110,8 @@ function Application({ a, canDecide, view, onDone }) {
             </div>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label className="field-label" htmlFor={`vr-${a._id}`}>Reason (the volunteer sees this)</label>
-                <input id={`vr-${a._id}`} className="field" autoFocus maxLength={120} aria-describedby={`vr-${a._id}-hint`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The ID photo is not readable" />
-                <p id={`vr-${a._id}-hint`} className="mt-1 text-sm text-ink-soft">At least 5 characters.</p>
-              </div>
-              <button type="button" className="btn-primary bg-kumkum" disabled={busy || reason.trim().length < 5} onClick={() => act('review', { decision: 'REJECTED', reason: reason.trim() })}>Reject</button>
+              <ReasonField id={`vr-${a._id}`} label="Reason (the volunteer sees this)" who="the volunteer" value={reason} onChange={setReason} placeholder="e.g. The ID photo is not readable" />
+              <button type="button" className="btn-primary bg-kumkum" disabled={busy || Boolean(reasonError(reason, 'the volunteer'))} onClick={() => act('review', { decision: 'REJECTED', reason: reason.trim() })}>Reject</button>
               <button type="button" className="btn-ghost" disabled={busy} onClick={() => setRejecting(false)}>Back</button>
             </div>
           )}

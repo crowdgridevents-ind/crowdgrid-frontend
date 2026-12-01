@@ -114,7 +114,8 @@ function SosBeacon({ event }) {
     const pos = await getPosition();
     setState({ phase: 'sending', pos });
     try {
-      const { data } = await API.post('/sos', { eventId: event._id, type, ...(note.trim() ? { message: note.trim() } : {}), ...(pos || {}) });
+      const message = note.trim() && !textError(note, 'Note', 'sosMessage') ? note.trim() : '';
+      const { data } = await API.post('/sos', { eventId: event._id, type, ...(message ? { message } : {}), ...(pos || {}) });
       setState({ phase: 'sent', pos, updated: data.updated });
       setLatest(data.incident);
       loadMine();
@@ -158,7 +159,13 @@ function SosBeacon({ event }) {
           ))}
         </div>
         <label className="sr-only" htmlFor="sos-note">{t('sos.notePlaceholder')}</label>
-        <input id="sos-note" className="field mt-3" maxLength={300} placeholder={t('sos.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} />
+        <input id="sos-note" className="field mt-3" maxLength={300} placeholder={t('sos.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="sos-note-help" />
+        {/* An SOS is never blocked by its note: random keys are left out and the alert still goes */}
+        {note.trim() && textError(note, 'Note', 'sosMessage') && (
+          <p id="sos-note-help" className="mt-1 text-sm font-semibold text-marigold-deep" role="status">
+            {textError(note, 'Your note', 'sosMessage')}. It will be left out; the SOS is still sent.
+          </p>
+        )}
       </fieldset>
 
       <button

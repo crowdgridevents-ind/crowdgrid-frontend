@@ -5,6 +5,8 @@ import { useAuth } from '../../lib/auth';
 import { fmtDate } from '../../lib/format';
 import PageTitle from '../../components/PageTitle';
 import Notice, { Loading } from '../../components/Notice';
+import { TextField } from '../../components/Fields';
+import { firstError, textError } from '../../lib/validate';
 
 /*
  * Kitchen Manager: the yatras its kitchen service is approved for (by each yatra's District Control
@@ -111,6 +113,7 @@ function AddMeal({ eventId, kitchen, today, onSaved }) {
 function AddKitchen({ eventId, onSaved }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', sector: '', menu: '' });
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!open) {
@@ -120,8 +123,17 @@ function AddKitchen({ eventId, onSaved }) {
       </button>
     );
   }
+  const menuProblem = String(form.menu).split(',').map((m) => m.trim()).filter(Boolean)
+    .map((m, i) => textError(m, `Menu item ${i + 1} ("${m.slice(0, 20)}")`, 'label')).find(Boolean) || '';
   const submit = async (e) => {
     e.preventDefault();
+    setTried(true);
+    const problem = firstError(
+      textError(form.name, 'Kitchen name', 'campName', { required: true }),
+      textError(form.sector, 'Sector or area', 'campName', { required: true }),
+      menuProblem,
+    );
+    if (problem) return setError(problem);
     setBusy(true);
     setError('');
     try {
@@ -138,17 +150,12 @@ function AddKitchen({ eventId, onSaved }) {
   return (
     <form onSubmit={submit} className="panel grid gap-3 p-4 sm:grid-cols-3">
       <h3 className="text-lg font-bold sm:col-span-3">New kitchen</h3>
-      <div>
-        <label className="field-label" htmlFor="nk-name">Kitchen name</label>
-        <input id="nk-name" className="field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Annapurna Langar 2" />
-      </div>
-      <div>
-        <label className="field-label" htmlFor="nk-sector">Sector or area</label>
-        <input id="nk-sector" className="field" value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder="e.g. Sector 2 - Tapovan Sadhugram" />
-      </div>
+      <TextField id="nk-name" label="Kitchen name" rule="campName" required showErrors={tried} value={form.name} onChange={(name) => setForm((f) => ({ ...f, name }))} placeholder="e.g. Annapurna Langar 2" />
+      <TextField id="nk-sector" label="Sector or area" rule="campName" required showErrors={tried} value={form.sector} onChange={(sector) => setForm((f) => ({ ...f, sector }))} placeholder="e.g. Sector 2 - Tapovan Sadhugram" />
       <div>
         <label className="field-label" htmlFor="nk-menu">Usual menu <span className="font-normal text-ink-soft">(comma separated)</span></label>
-        <input id="nk-menu" className="field" value={form.menu} onChange={(e) => setForm({ ...form, menu: e.target.value })} placeholder="Khichdi, Puri-Bhaji, Kadhi" />
+        <input id="nk-menu" className="field" maxLength={600} value={form.menu} onChange={(e) => setForm({ ...form, menu: e.target.value })} placeholder="Khichdi, Puri-Bhaji, Kadhi" aria-describedby="nk-menu-help" aria-invalid={menuProblem ? 'true' : 'false'} />
+        {menuProblem && <p id="nk-menu-help" className="mt-1 text-sm font-semibold text-kumkum" role="alert">{menuProblem}</p>}
       </div>
       <div className="flex gap-2 sm:col-span-3">
         <button type="submit" className="btn-primary" disabled={busy}>Add kitchen</button>
@@ -220,11 +227,15 @@ function YatraKitchens({ eventId }) {
 
 function AskToServe({ yatras, onSent }) {
   const [form, setForm] = useState({ eventId: '', sector: '', mealsPerDay: '', note: '' });
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async (e) => {
     e.preventDefault();
     if (!form.eventId) return setError('Choose the yatra');
+    setTried(true);
+    const problem = firstError(textError(form.sector, 'Where you want to cook', 'campName'), textError(form.note, 'Note for the control room', 'longText'));
+    if (problem) return setError(problem);
     setBusy(true);
     setError('');
     try {
@@ -247,18 +258,12 @@ function AskToServe({ yatras, onSent }) {
           {yatras.map((y) => <option key={y._id} value={y._id}>{y.title}</option>)}
         </select>
       </div>
-      <div>
-        <label className="field-label" htmlFor="as-sector">Where you want to cook <span className="font-normal text-ink-soft">(optional)</span></label>
-        <input id="as-sector" className="field" value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} placeholder="e.g. Tapovan" />
-      </div>
+      <TextField id="as-sector" label="Where you want to cook" rule="campName" showErrors={tried} value={form.sector} onChange={(sector) => setForm((f) => ({ ...f, sector }))} placeholder="e.g. Tapovan" />
       <div>
         <label className="field-label" htmlFor="as-meals">Meals a day <span className="font-normal text-ink-soft">(optional)</span></label>
         <input id="as-meals" className="field" inputMode="numeric" value={form.mealsPerDay} onChange={(e) => setForm({ ...form, mealsPerDay: e.target.value.replace(/\D/g, '').slice(0, 7) })} placeholder="e.g. 800" />
       </div>
-      <div>
-        <label className="field-label" htmlFor="as-note">Note for the control room <span className="font-normal text-ink-soft">(optional)</span></label>
-        <input id="as-note" className="field" maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="e.g. Two langar lines, our own water tanker" />
-      </div>
+      <TextField id="as-note" label="Note for the control room" rule={{ min: 0, max: 300, kind: 'text' }} showErrors={tried} value={form.note} onChange={(note) => setForm((f) => ({ ...f, note }))} placeholder="e.g. Two langar lines, our own water tanker" />
       <div className="sm:col-span-2">
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Ask the District Control Room'}</button>
       </div>

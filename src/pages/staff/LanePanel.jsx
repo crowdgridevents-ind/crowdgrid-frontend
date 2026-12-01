@@ -5,6 +5,8 @@ import API, { errorMessage } from '../../lib/api';
 import { useLive } from '../../lib/realtime';
 import Notice from '../../components/Notice';
 import RouteMap, { LANE_STYLE, RouteLegend } from '../../components/RouteMap';
+import { TextField } from '../../components/Fields';
+import { textError } from '../../lib/validate';
 
 const ORDER = { CLOSED: 0, CROWDED: 1, BUSY: 2, NORMAL: 3 };
 
@@ -50,6 +52,8 @@ export default function LanePanel({ eventId }) {
 
   const save = async (e) => {
     e.preventDefault();
+    const problem = form.status === 'NORMAL' ? '' : textError(form.note, 'Reason', 'shortText');
+    if (problem) return setError(problem);
     setSaving(true);
     try {
       await API.patch(`/route/lanes/${selected}`, form);
@@ -103,10 +107,7 @@ export default function LanePanel({ eventId }) {
                 </div>
               </fieldset>
               {form.status !== 'NORMAL' && (
-                <div>
-                  <label htmlFor="lane-note" className="field-label">Reason (shown to staff)</label>
-                  <input id="lane-note" className="field" maxLength={120} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder="e.g. Procession passing until 11:00" />
-                </div>
+                <TextField id="lane-note" label="Reason (shown to staff)" rule="shortText" optionalLabel={false} value={form.note} onChange={(note) => setForm((f) => ({ ...f, note }))} placeholder="e.g. Procession passing until 11:00" />
               )}
               <div className="flex gap-2">
                 <button type="submit" className="btn-ink" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
