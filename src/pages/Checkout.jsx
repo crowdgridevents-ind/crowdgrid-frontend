@@ -14,7 +14,6 @@ import Notice from '../components/Notice';
 import PassCard from '../components/PassCard';
 import PageTitle from '../components/PageTitle';
 import PhoneField from '../components/PhoneField';
-import TestUpiQr from '../components/TestUpiQr';
 import { useCelebrate } from '../components/SuccessSplash';
 
 const PAID_WITH = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
@@ -151,13 +150,6 @@ function PayStep({ order, onPaid, onBack }) {
       .catch(() => setGw({ provider: 'UNKNOWN' }));
   }, []);
   const razorpay = gw?.provider === 'RAZORPAY';
-  // Razorpay completes UPI QR and app payments only with live keys. With test keys, UPI is practised
-  // on this page instead (the server allows it only while the keys are test keys).
-  // Test keys: Razorpay can't show UPI, so a separate "Pay by UPI QR" button offers our practice QR
-  const testUpi = razorpay && gw?.testUpi === true;
-  const [upiApp, setUpiApp] = useState(''); // GPAY | PHONEPE | PAYTM: the app chosen for "pay on this device"
-  const [approving, setApproving] = useState(false); // the practice "approve in your UPI app" step
-  const [qr, setQr] = useState(null); // { token, expiresAt } once Pay made the UPI QR
 
   // Payer details for Razorpay, filled from the account and checked before its window opens
   const { user } = useAuth();
@@ -227,40 +219,6 @@ function PayStep({ order, onPaid, onBack }) {
     }
   };
 
-  // Test UPI: an app button leads to a practice approval step; a typed UPI ID is paid straight away
-  const TEST_HANDLES = { GPAY: 'test@okaxis', PHONEPE: 'test@ybl', PAYTM: 'test@paytm' };
-  const sendTestUpi = async (id) => {
-    setBusy(true);
-    setError('');
-    try {
-      const { data } = await API.post(`/orders/${order._id}/pay`, { method: 'UPI', upiId: id, testUpi: true });
-      onPaid(data);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-      setApproving(false);
-    }
-  };
-  // Pay -> the server makes a QR for this order; the QR panel waits for the phone to approve
-  const makeQr = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const { data } = await API.post(`/orders/${order._id}/upi-qr`);
-      setQr(data);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const payTestUpi = (e) => {
-    e.preventDefault();
-    if (!checkFields()) return;
-    makeQr();
-  };
-
   const pay = async (e) => {
     e.preventDefault();
     if (!checkFields()) return;
@@ -314,8 +272,8 @@ function PayStep({ order, onPaid, onBack }) {
             <p className="text-sm text-ink-soft">CrowdGrid never sees your card or UPI details.</p>
 
             <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="pay-how">
-              {testUpi
-                ? <><b>Pay</b> opens Razorpay's window for card, net banking or a wallet. For UPI, use <b>Pay by UPI QR</b> below.</>
+              {gw.testMode
+                ? <><b>Pay</b> opens Razorpay's window for card, net banking or a wallet.</>
                 : isPhone()
                   ? <><b>Pay</b> opens Razorpay. Choose GPay, PhonePe or Paytm to approve in your UPI app, or pay by card, net banking or wallet.</>
                   : <><b>Pay</b> opens Razorpay with a UPI QR code to scan with GPay, PhonePe or Paytm, or pay by card, net banking or wallet.</>}
@@ -407,39 +365,10 @@ function PayStep({ order, onPaid, onBack }) {
         </>
         )}
         <Notice tone="error">{error}</Notice>
-        {qr && !approving && (
-          <TestUpiQr
-            order={order}
-            qr={qr}
-            onPaid={onPaid}
-            onRenew={makeQr}
-            onApproveHere={(app) => { setUpiApp(app); setApproving(true); }}
-            onCancel={() => setQr(null)}
-          />
-        )}
-        {approving && (
-          <div className="space-y-3 rounded-xl border-2 border-marigold p-4 text-center" role="dialog" aria-label="Approve the payment" data-testid="test-upi-approve">
-            <p className="font-semibold">
-              {({ GPAY: 'GPay', PHONEPE: 'PhonePe', PAYTM: 'Paytm' })[upiApp]} (test): pay {rupees(order.total)} to CrowdGrid?
-            </p>
-            <p className="text-sm text-ink-soft">In live mode your UPI app opens here and you approve with your UPI PIN.</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="btn-ghost" disabled={busy} onClick={() => sendTestUpi('fail@upi')}>Decline</button>
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => sendTestUpi(TEST_HANDLES[upiApp])}>
-                {busy ? 'Paying…' : 'Approve'}
-              </button>
-            </div>
-          </div>
-        )}
-        <button type="submit" className={`btn-primary w-full text-lg ${approving || qr ? 'hidden' : ''}`} disabled={busy || approving || Boolean(qr) || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
+        <button type="submit" className="btn-primary w-full text-lg" disabled={busy || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
           <Lock size={18} aria-hidden />{' '}
           {busy ? (razorpay ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
         </button>
-        {testUpi && !qr && !approving && (
-          <button type="button" className="btn-ink w-full text-lg" disabled={busy || gw.ready === false} onClick={(e) => payTestUpi(e)} data-testid="pay-upi-qr">
-            Pay by UPI QR (test)
-          </button>
-        )}
         <button type="button" className="btn-ghost w-full" disabled={busy} onClick={onBack}>Back to cart</button>
       </div>
     </form>
