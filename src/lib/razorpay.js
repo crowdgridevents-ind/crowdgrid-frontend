@@ -33,22 +33,36 @@ export const loadRazorpay = () => {
  * onFailure with a message when a payment attempt fails (the window stays open for a retry),
  * and onClose when the person closes the window without paying.
  */
-// UPI first (UPI ID, QR code, or a UPI app on phones), then cards, net banking and wallets.
-const PAYMENT_BLOCKS = {
-  display: {
-    blocks: {
-      upi: { name: 'Pay with UPI', instruments: [{ method: 'upi' }] },
-      other: { name: 'Cards, net banking and wallets', instruments: [{ method: 'card' }, { method: 'netbanking' }, { method: 'wallet' }] },
-    },
-    sequence: ['block.upi', 'block.other'],
-    preferences: { show_default_blocks: false },
-  },
-};
+/** True on phones and tablets, where UPI apps (GPay, PhonePe, Paytm) can be opened straight from the browser. */
+export const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
-export const openRazorpay = async (start, { payer, onSuccess, onFailure, onClose }) => {
+// UPI Collect ("type your UPI ID") was switched off by NPCI on 28 Feb 2026. UPI now works as:
+//   phones  -> intent: tap GPay / PhonePe / Paytm, the app opens to approve
+//   laptops -> QR code: scan it with any UPI app
+// A bare { method: 'upi' } instrument means Collect, which is why the UPI block came out empty.
+const UPI_APPS = ['google_pay', 'phonepe', 'paytm'];
+const UPI_INSTRUMENT = { method: 'upi', flows: ['intent', 'qr'], apps: UPI_APPS };
+const HIDE_COLLECT = [{ method: 'upi', flows: ['collect'] }];
+
+const displayConfig = (choice) =>
+  choice === 'OTHER'
+    ? {
+        blocks: { other: { name: 'Card, net banking or wallet', instruments: [{ method: 'card' }, { method: 'netbanking' }, { method: 'wallet' }] } },
+        sequence: ['block.other'],
+        preferences: { show_default_blocks: false },
+      }
+    : {
+        // UPI on top; Razorpay's other methods stay below it as a fallback
+        blocks: { upi: { name: 'Pay with UPI: GPay, PhonePe, Paytm', instruments: [UPI_INSTRUMENT] } },
+        sequence: ['block.upi'],
+        hide: HIDE_COLLECT,
+        preferences: { show_default_blocks: true },
+      };
+
+export const openRazorpay = async (start, { payer, choice = 'UPI', onSuccess, onFailure, onClose }) => {
   const Razorpay = await loadRazorpay();
   // Details checked on our payment page: Razorpay shows them filled in and locked
-  const prefill = { ...start.prefill, ...(payer || {}) };
+  const prefill = { ...start.prefill, ...(payer || {}), ...(choice === 'UPI' ? { method: 'upi' } : {}) };
   const checkout = new Razorpay({
     key: start.keyId,
     order_id: start.gatewayOrderId,
@@ -58,8 +72,7 @@ export const openRazorpay = async (start, { payer, onSuccess, onFailure, onClose
     description: start.description,
     prefill,
     readonly: { name: Boolean(prefill.name), contact: Boolean(prefill.contact), email: Boolean(prefill.email) },
-    method: { upi: true, card: true, netbanking: true, wallet: true },
-    config: PAYMENT_BLOCKS,
+    config: { display: displayConfig(choice) },
     theme: { color: '#e36f1e' }, // marigold
     retry: { enabled: true },
     modal: { confirm_close: true, ondismiss: onClose },
