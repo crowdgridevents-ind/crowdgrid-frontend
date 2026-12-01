@@ -1,27 +1,77 @@
 name: Playwright Tests
+
+# Runs the 39 end-to-end cases in e2e/ (see e2e/README.md) against the TEST database.
+# The suite starts its own backend (crowdgrid-backend, checked out next to this repo) and website.
+#
+# It needs these repository secrets (Settings > Secrets and variables > Actions):
+#   TEST_MONGO_URI  a MongoDB address whose database name ends in _test (never the demo database)
+#   SEED_PASSWORD   password the seed gives the demo accounts
+#   JWT_SECRET      any long random string
+#   QR_SECRET       any long random string
+# Without TEST_MONGO_URI the job says so and stops without failing. Pull requests from forks
+# never receive secrets, so they take the same path.
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
+
 jobs:
-  test:
-    timeout-minutes: 60
+  e2e:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
+    env:
+      TEST_MONGO_URI: ${{ secrets.TEST_MONGO_URI }}
+      SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      QR_SECRET: ${{ secrets.QR_SECRET }}
+      CROWDGRID_BACKEND_DIR: ${{ github.workspace }}/crowdgrid-backend
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: lts/*
-    - name: Install dependencies
-      run: npm ci
-    - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - name: Check the test database settings
+        id: gate
+        run: |
+          if [ -z "$TEST_MONGO_URI" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=End-to-end tests not run::Add the TEST_MONGO_URI, SEED_PASSWORD, JWT_SECRET and QR_SECRET repository secrets to run the 39 browser cases in e2e/."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          path: crowdgrid-frontend
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          repository: ${{ github.repository_owner }}/crowdgrid-backend
+          path: crowdgrid-backend
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: 22
+
+      - name: Install dependencies (backend, website, tests)
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          npm ci --prefix crowdgrid-backend
+          npm ci --prefix crowdgrid-frontend
+          npm ci --prefix crowdgrid-frontend/e2e
+      - name: Install Chromium
+        if: steps.gate.outputs.ready == 'true'
+        working-directory: crowdgrid-frontend/e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the 39 end-to-end cases
+        if: steps.gate.outputs.ready == 'true'
+        working-directory: crowdgrid-frontend/e2e
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.gate.outputs.ready == 'true' }}
+        with:
+          name: playwright-report
+          path: |
+            crowdgrid-frontend/e2e/playwright-report/
+            crowdgrid-frontend/e2e/results/
+          retention-days: 30
