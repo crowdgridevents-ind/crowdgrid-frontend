@@ -376,11 +376,14 @@ export default function Layout() {
 
           {/* On phones, push the cart and menu button to the right edge */}
           <span className={`flex-1 ${hideDesk}`} aria-hidden />
-          {nav.shopper && cart.count > 0 && (
-            <NavLink to="/checkout" className={linkCls} aria-label={`Cart, ${cart.count} item${cart.count > 1 ? 's' : ''}`} onClick={close}>
+          {/* Always shown to pilgrims and visitors, even when empty, so the cart is easy to find */}
+          {nav.shopper && (
+            <NavLink to="/checkout" className={(s) => `${linkCls(s)} flex-none`} title="Cart" aria-label={cart.count > 0 ? `Cart, ${cart.count} item${cart.count > 1 ? 's' : ''}` : 'Cart, empty'} onClick={close}>
               <span className="relative">
                 <ShoppingCart size={20} aria-hidden />
-                <span className="absolute -right-2 -top-2 rounded-full bg-kumkum px-1.5 text-xs font-bold text-white">{cart.count}</span>
+                {cart.count > 0 && (
+                  <span className="absolute -right-2 -top-2 rounded-full bg-kumkum px-1.5 text-xs font-bold text-white">{cart.count}</span>
+                )}
               </span>
             </NavLink>
           )}
