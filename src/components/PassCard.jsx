@@ -1,6 +1,7 @@
 import { BedDouble, Briefcase, BusFront, CalendarHeart, HandHeart, Ticket, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import QrCode from './QrCode';
+import { qrLink } from '../lib/qrLink';
 import { fmtDate, fmtDateTime } from '../lib/format';
 
 const day = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? fmtDate(`${d}T12:00:00+05:30`, { year: undefined }) : d);
@@ -95,7 +96,7 @@ export default function PassCard({ pass, expanded = true, onCancel }) {
 
       {showQr && (
         <div className="cg-ticket-tear flex flex-col items-center gap-2 p-5">
-          <QrCode value={pass.qr} label={`${meta.label} QR for ${pass.title}`} />
+          <QrCode value={qrLink(pass.qr)} label={`${meta.label} QR for ${pass.title}`} />
           <p className="text-center text-sm text-ink-soft">Show this at the gate or counter. Turn your screen brightness up.</p>
           <button type="button" onClick={copy} className="min-h-11 text-sm font-semibold text-blue underline underline-offset-4">
             {copied ? 'Pass code copied' : 'Copy pass code'}

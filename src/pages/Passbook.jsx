@@ -12,6 +12,7 @@ import Notice, { Loading } from '../components/Notice';
 import PassCard, { PASS_META, PASS_STATE, TONE, detailRows } from '../components/PassCard';
 import { Download } from 'lucide-react';
 import { downloadPassbookPdf } from '../lib/passbookPdf';
+import { qrLink } from '../lib/qrLink';
 import MyQrCard from '../components/MyQrCard';
 import CancelPassDialog from '../components/CancelPassDialog';
 import { useAuth } from '../lib/auth';
@@ -119,7 +120,7 @@ export default function Passbook() {
         title: p.title,
         subtitle: p.subtitle,
         tone: TONE[p.type] || TONE.PUBLIC,
-        qr: p.qr,
+        qr: qrLink(p.qr),
         rows: [...detailRows(p), ['Valid', `${fmtDateTime(p.validFrom)} to ${fmtDateTime(p.validUntil)}`]],
       }));
       const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());

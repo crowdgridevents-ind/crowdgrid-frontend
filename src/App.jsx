@@ -17,6 +17,7 @@ const Hub = lazy(loadHub);
 const Passbook = lazy(loadPassbook);
 const Corporate = lazy(() => import('./pages/Corporate'));
 const Scanner = lazy(() => import('./pages/Scanner'));
+const QrView = lazy(() => import('./pages/QrView'));
 const Account = lazy(() => import('./pages/Account'));
 const Checkout = lazy(() => import('./pages/Checkout'));
 const About = lazy(() => import('./pages/About'));
@@ -60,6 +61,8 @@ export default function App() {
 
   return (
     <Routes>
+      {/* What a phone camera opens when it scans a pass QR: one box, no header or menu */}
+      <Route path="/v/:code" element={page(QrView, 'Checking this QR code')} />
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />

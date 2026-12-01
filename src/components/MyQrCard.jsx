@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { QrCode as QrIcon, RefreshCw } from 'lucide-react';
 import API, { errorMessage } from '../lib/api';
 import QrCode from './QrCode';
+import { qrLink } from '../lib/qrLink';
 import Avatar from './Avatar';
 import { useT } from '../lib/i18n';
 
@@ -128,7 +129,7 @@ export default function MyQrCard({ name, photoUrl, activeCount }) {
       <div className="flex flex-col items-center gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
         <div className="flex flex-col items-center gap-2">
           <div className="rounded-2xl bg-white p-3">
-            {shown ? <QrCode value={shown} size={200} label={`Personal QR for ${name}`} /> : <div className="h-[200px] w-[200px] animate-pulse rounded-lg bg-mist" />}
+            {shown ? <QrCode value={qrLink(shown)} size={200} label={`Personal QR for ${name}`} /> : <div className="h-[200px] w-[200px] animate-pulse rounded-lg bg-mist" />}
           </div>
           {isLive && (
             <p className="text-sm font-semibold text-saffron-light" aria-live="off">
