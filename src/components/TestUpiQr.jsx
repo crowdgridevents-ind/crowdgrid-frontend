@@ -37,7 +37,9 @@ export default function TestUpiQr({ order, qr, onPaid, onRenew, onApproveHere, o
     done.current = false;
     setDeclined('');
     let alive = true;
+    const expires = new Date(qr.expiresAt).getTime();
     const check = async () => {
+      if (Date.now() > expires + 5000) return clearInterval(t); // expired: stop asking (a new QR restarts this)
       try {
         const { data } = await API.get(`/orders/${order._id}`);
         if (!alive || done.current) return;
@@ -56,7 +58,7 @@ export default function TestUpiQr({ order, qr, onPaid, onRenew, onApproveHere, o
       alive = false;
       clearInterval(t);
     };
-  }, [order._id, qr.token]);
+  }, [order._id, qr.token, qr.expiresAt]);
 
   const expired = secs === 0;
 

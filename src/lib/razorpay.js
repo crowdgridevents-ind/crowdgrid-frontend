@@ -59,6 +59,8 @@ const displayConfig = (choice) =>
         preferences: { show_default_blocks: true },
       };
 
+// choice: 'UPI' = UPI block first (live keys); 'OTHER' = cards, net banking, wallets only;
+// 'ALL' = Razorpay's own list for the account (test keys: Razorpay offers no UPI there).
 export const openRazorpay = async (start, { payer, choice = 'UPI', onSuccess, onFailure, onClose }) => {
   const Razorpay = await loadRazorpay();
   // Details checked on our payment page: Razorpay shows them filled in and locked
@@ -72,7 +74,7 @@ export const openRazorpay = async (start, { payer, choice = 'UPI', onSuccess, on
     description: start.description,
     prefill,
     readonly: { name: Boolean(prefill.name), contact: Boolean(prefill.contact), email: Boolean(prefill.email) },
-    config: { display: displayConfig(choice) },
+    ...(choice === 'ALL' ? {} : { config: { display: displayConfig(choice) } }),
     theme: { color: '#cf2a44' }, // brand red
     retry: { enabled: true },
     modal: { confirm_close: true, ondismiss: onClose },
