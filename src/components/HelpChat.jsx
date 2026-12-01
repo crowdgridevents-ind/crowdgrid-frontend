@@ -34,6 +34,7 @@ export default function HelpChat() {
   const [asked, setAsked] = useState([]);
   const [contact, setContact] = useState(false);
   const scrollRef = useRef(null);
+  const latestRef = useRef(null); // the newest question and answer, or the contact card
   const closeRef = useRef(null);
   const openerRef = useRef(null);
 
@@ -57,11 +58,13 @@ export default function HelpChat() {
     };
   }, [open]);
 
-  // Each new answer scrolls into view
+  // A new answer (or the contact card) moves to the top of the box, above the remaining questions
   useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    const box = scrollRef.current;
+    const el = latestRef.current;
+    if (box && el) box.scrollTo({ top: el.offsetTop - 12, behavior: 'smooth' });
   }, [asked, contact]);
+  const latestId = contact ? 'contact' : asked[asked.length - 1];
 
   const thread = asked.map((id) => FAQ.find((f) => f.id === id));
   const left = FAQ.filter((f) => !asked.includes(f.id));
@@ -109,11 +112,11 @@ export default function HelpChat() {
               </span>
             </p>
 
-            <div ref={scrollRef} className="flex flex-1 flex-col gap-2.5 overflow-y-auto bg-mist p-4 text-[15px] leading-normal" aria-live="polite">
+            <div ref={scrollRef} className="relative flex flex-1 flex-col gap-2.5 overflow-y-auto bg-mist p-4 text-[15px] leading-normal" aria-live="polite">
               <p className={botBubble}>Namaste! What do you need help with? Tap a question below.</p>
 
               {thread.map((f) => (
-                <div key={f.id} className="flex flex-col gap-2.5">
+                <div key={f.id} ref={latestId === f.id ? latestRef : undefined} className="flex flex-col gap-2.5">
                   <p className={meBubble}>{f.q}</p>
                   <div className={`${botBubble} flex flex-col gap-2.5`}>
                     <p>{f.a}</p>
@@ -127,7 +130,7 @@ export default function HelpChat() {
               ))}
 
               {contact && (
-                <>
+                <div ref={latestRef} className="flex flex-col gap-2.5">
                   <p className={meBubble}>My question isn’t here</p>
                   <div className={`${botBubble} flex flex-col gap-2.5`}>
                     <p>No problem. Tell our team what happened (and your booking or payment time, if it’s about money). We reply within a day.</p>
@@ -138,7 +141,7 @@ export default function HelpChat() {
                       <Mail size={18} aria-hidden /> {SITE.email}
                     </a>
                   </div>
-                </>
+                </div>
               )}
 
               {left.length > 0 && (
@@ -149,7 +152,10 @@ export default function HelpChat() {
                       <button
                         key={f.id}
                         type="button"
-                        onClick={() => setAsked((a) => [...a, f.id])}
+                        onClick={() => {
+                          setContact(false);
+                          setAsked((a) => [...a, f.id]);
+                        }}
                         className="min-h-10 rounded-full border border-terracotta/40 bg-paper px-3.5 py-2 text-left text-sm font-semibold text-terracotta-dark hover:bg-terracotta-wash"
                       >
                         {f.q}
