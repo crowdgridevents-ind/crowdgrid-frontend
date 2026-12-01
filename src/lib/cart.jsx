@@ -46,6 +46,8 @@ export function CartProvider({ children }) {
         scrollAfterAction(); // added to cart: back to the top, where the cart count shows it
       },
       remove: (key) => update((prev) => prev.filter((i) => i.key !== key)),
+      /** Changes part of one line's input (e.g. the names on its passes) without moving it. */
+      setInput: (key, patch) => update((prev) => prev.map((i) => (i.key === key ? { ...i, input: { ...i.input, ...patch } } : i))),
       clear: () => update(() => []),
     }),
     [items, update]

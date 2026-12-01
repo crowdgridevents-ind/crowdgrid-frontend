@@ -14,6 +14,7 @@ import Notice from '../components/Notice';
 import PassCard from '../components/PassCard';
 import PageTitle from '../components/PageTitle';
 import PhoneField from '../components/PhoneField';
+import TestUpiQr from '../components/TestUpiQr';
 import { useCelebrate } from '../components/SuccessSplash';
 
 const PAID_WITH = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
@@ -40,8 +41,42 @@ const expiryFmt = (v) => {
   return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 };
 
+const NAMED_KINDS = ['EVENT', 'TRANSIT', 'PREBOOK']; // camps ask for guest names when they are added
+const peopleOf = (i) => Math.max(1, Number(i.input?.people) || 1);
+
+/** Names for each person on a ticket or bus pass, Person 1 filled with the account holder's name. */
+const namesOf = (i, me) => {
+  const n = peopleOf(i);
+  const have = Array.isArray(i.input?.guestNames) ? i.input.guestNames : [];
+  return Array.from({ length: n }, (_, k) => have[k] ?? (k === 0 ? me : ''));
+};
+
 function CartStep({ onContinue, busy }) {
   const cart = useCart();
+  const { user } = useAuth();
+  const me = cleanText(user?.name || '', 'personName');
+  const [tried, setTried] = useState(false);
+  const [touched, setTouched] = useState({});
+  const named = cart.items.filter((i) => NAMED_KINDS.includes(i.kind));
+  const nameErrors = Object.fromEntries(named.flatMap((i) => namesOf(i, me).map((n, k) => [`${i.key}#${k}`, payerNameError(n).replace(/^Full name/, 'Name').replace('Enter your name as on your ID', 'Enter the name as on their ID')])));
+  const firstBad = Object.values(nameErrors).find(Boolean);
+  const setName = (i, k, value) => {
+    const names = namesOf(i, me);
+    names[k] = cleanText(value, 'personName');
+    cart.setInput(i.key, { guestNames: names });
+  };
+  const next = () => {
+    setTried(true);
+    if (firstBad) {
+      document.querySelector('[data-guest-names] [aria-invalid="true"]')?.focus();
+      return;
+    }
+    // Save Person 1's prefilled name too, so the server gets one name per person. The order is made
+    // from these lines directly: the cart's saved copy only updates on the next render.
+    const lines = cart.items.map((i) => (NAMED_KINDS.includes(i.kind) ? { ...i, input: { ...i.input, guestNames: namesOf(i, me).map((n) => n.trim()) } } : i));
+    lines.forEach((i) => NAMED_KINDS.includes(i.kind) && cart.setInput(i.key, { guestNames: i.input.guestNames }));
+    onContinue(lines);
+  };
   if (cart.count === 0) {
     return (
       <div className="panel space-y-3 p-6 text-center">
@@ -56,7 +91,7 @@ function CartStep({ onContinue, busy }) {
     <div className="panel p-5">
       <ul className="divide-y divide-line">
         {cart.items.map((i) => (
-          <li key={i.key} className="flex items-start gap-3 py-3">
+          <li key={i.key} className="flex flex-wrap items-start gap-3 py-3">
             <div className="flex-1">
               <p className="font-bold">{i.label}</p>
               <p className="text-ink-soft">{i.detail}</p>
@@ -65,6 +100,28 @@ function CartStep({ onContinue, busy }) {
             <button type="button" className="grid size-11 flex-none place-items-center rounded-lg text-ink-soft hover:bg-kumkum-wash hover:text-kumkum" aria-label={`Remove ${i.label}`} onClick={() => cart.remove(i.key)}>
               <Trash2 size={20} />
             </button>
+            {NAMED_KINDS.includes(i.kind) && (
+              <fieldset className="mt-3 w-full basis-full space-y-3 rounded-xl bg-mist p-3" data-guest-names>
+                <legend className="sr-only">Who {peopleOf(i) === 1 ? 'is this pass' : 'are these passes'} for?</legend>
+                <p className="text-sm font-semibold">Who {peopleOf(i) === 1 ? 'is this pass' : 'are these passes'} for? <span className="font-normal text-ink-soft">Full name as on their ID</span></p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {namesOf(i, me).map((n, k) => {
+                    const id = `guest-${i.key}-${k}`.replace(/[^A-Za-z0-9_-]/g, '-');
+                    return (
+                      <Field
+                        key={id} id={id} label={peopleOf(i) === 1 ? 'Name' : `Person ${k + 1}${k === 0 ? ' (you?)' : ''}`}
+                        autoComplete={k === 0 ? 'name' : 'off'} autoCapitalize="words" maxLength={80} placeholder="e.g. Sunita Deshmukh"
+                        value={n} onChange={(e) => setName(i, k, e.target.value)} onBlur={() => setTouched((t) => ({ ...t, [`${i.key}#${k}`]: true }))}
+                        error={nameErrors[`${i.key}#${k}`]} show={tried || touched[`${i.key}#${k}`]} hint="Letters and spaces only" required
+                      />
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            {i.kind === 'LODGING' && i.input?.guestNames?.length > 0 && (
+              <p className="basis-full text-sm text-ink-soft">Guests: {i.input.guestNames.join(', ')}</p>
+            )}
           </li>
         ))}
       </ul>
@@ -72,7 +129,8 @@ function CartStep({ onContinue, busy }) {
         <span className="font-semibold">Estimated total</span>
         <span className="font-bold tabular-nums">{rupees(cart.total)}</span>
       </div>
-      <button type="button" className="btn-primary mt-4 w-full text-lg" disabled={busy} onClick={onContinue}>
+      {tried && firstBad && <p className="mt-3 font-semibold text-kumkum" role="alert">Please enter a real name for every person.</p>}
+      <button type="button" className="btn-primary mt-4 w-full text-lg" disabled={busy} onClick={next}>
         {busy ? 'Checking prices and availability…' : 'Continue to payment'}
       </button>
     </div>
@@ -96,8 +154,9 @@ function PayStep({ order, onPaid, onBack }) {
   // Razorpay completes UPI QR and app payments only with live keys. With test keys, UPI is practised
   // on this page instead (the server allows it only while the keys are test keys).
   const testUpi = razorpay && gw?.testUpi === true && method === 'UPI';
-  const [upiApp, setUpiApp] = useState(''); // GPAY | PHONEPE | PAYTM, or '' to type a UPI ID
+  const [upiApp, setUpiApp] = useState(''); // GPAY | PHONEPE | PAYTM: the app chosen for "pay on this device"
   const [approving, setApproving] = useState(false); // the practice "approve in your UPI app" step
+  const [qr, setQr] = useState(null); // { token, expiresAt } once Pay made the UPI QR
 
   // Payer details for Razorpay, filled from the account and checked before its window opens
   const { user } = useAuth();
@@ -117,7 +176,6 @@ function PayStep({ order, onPaid, onBack }) {
         name: payerNameError(payer.name),
         phone: phoneError(payer.countryCode, payer.phone),
         email: emailError(payer.email),
-        ...(testUpi && !upiApp ? { upi: upiIdError(upiId) } : {}),
       }
     : method === 'UPI'
       ? { upi: upiIdError(upiId) }
@@ -183,12 +241,23 @@ function PayStep({ order, onPaid, onBack }) {
       setApproving(false);
     }
   };
+  // Pay -> the server makes a QR for this order; the QR panel waits for the phone to approve
+  const makeQr = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await API.post(`/orders/${order._id}/upi-qr`);
+      setQr(data);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
   const payTestUpi = (e) => {
     e.preventDefault();
     if (!checkFields()) return;
-    setError('');
-    if (upiApp) setApproving(true);
-    else sendTestUpi(upiId.trim());
+    makeQr();
   };
 
   const pay = async (e) => {
@@ -266,41 +335,10 @@ function PayStep({ order, onPaid, onBack }) {
                 </button>
               ))}
             </div>
-            {testUpi && (
-              <div className="space-y-3 rounded-xl border border-line p-4" data-testid="test-upi">
-                <p className="text-sm">
-                  <b>Test UPI.</b> Razorpay runs UPI apps and QR codes only with live keys, so in test mode you pay here. No real money moves.
-                </p>
-                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="UPI app">
-                  {[
-                    { id: 'GPAY', label: 'GPay' },
-                    { id: 'PHONEPE', label: 'PhonePe' },
-                    { id: 'PAYTM', label: 'Paytm' },
-                  ].map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={upiApp === a.id}
-                      onClick={() => setUpiApp(upiApp === a.id ? '' : a.id)}
-                      className={`min-h-12 rounded-xl border font-semibold ${
-                        upiApp === a.id ? 'border-marigold bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
-                      }`}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-                {!upiApp && (
-                  <Field
-                    id="upi" label="Or enter a UPI ID" type="text" inputMode="email" autoComplete="off" autoCapitalize="none"
-                    spellCheck={false} maxLength={100} placeholder="success@razorpay" value={upiId}
-                    onChange={(e) => setUpiId(e.target.value.replace(/[^a-zA-Z0-9.@_-]/g, ''))}
-                    onBlur={touch('upi')} error={errors.upi} show={show('upi')}
-                    hint="success@razorpay pays; failure@razorpay is declined"
-                  />
-                )}
-              </div>
+            {testUpi && !qr && (
+              <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="test-upi">
+                Press <b>Pay</b> and a UPI QR code appears. Scan it with your phone camera and approve, or pay with GPay, PhonePe or Paytm on this device.
+              </p>
             )}
             {method === 'UPI' && !testUpi && (
               <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="upi-how">
@@ -396,6 +434,16 @@ function PayStep({ order, onPaid, onBack }) {
         </>
         )}
         <Notice tone="error">{error}</Notice>
+        {qr && !approving && (
+          <TestUpiQr
+            order={order}
+            qr={qr}
+            onPaid={onPaid}
+            onRenew={makeQr}
+            onApproveHere={(app) => { setUpiApp(app); setApproving(true); }}
+            onCancel={() => setQr(null)}
+          />
+        )}
         {approving && (
           <div className="space-y-3 rounded-xl border-2 border-marigold p-4 text-center" role="dialog" aria-label="Approve the payment" data-testid="test-upi-approve">
             <p className="font-semibold">
@@ -410,7 +458,7 @@ function PayStep({ order, onPaid, onBack }) {
             </div>
           </div>
         )}
-        <button type="submit" className={`btn-primary w-full text-lg ${approving ? 'hidden' : ''}`} disabled={busy || approving || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
+        <button type="submit" className={`btn-primary w-full text-lg ${approving || qr ? 'hidden' : ''}`} disabled={busy || approving || Boolean(qr) || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
           <Lock size={18} aria-hidden />{' '}
           {busy ? (razorpay && !testUpi ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
         </button>
@@ -471,11 +519,11 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const createOrder = async () => {
+  const createOrder = async (lines = cart.items) => {
     setBusy(true);
     setError('');
     try {
-      const items = cart.items.map(({ kind, refId, input, label }) => ({ kind, refId, input, label }));
+      const items = lines.map(({ kind, refId, input, label }) => ({ kind, refId, input, label }));
       const { data } = await API.post('/orders', { items });
       if (data.total === 0) {
         // Nothing to pay (free items only): confirm straight away, no payment step
