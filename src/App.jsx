@@ -20,6 +20,7 @@ const Scanner = lazy(() => import('./pages/Scanner'));
 const QrView = lazy(() => import('./pages/QrView'));
 const Account = lazy(() => import('./pages/Account'));
 const Checkout = lazy(() => import('./pages/Checkout'));
+const UpiPay = lazy(() => import('./pages/UpiPay'));
 const About = lazy(() => import('./pages/About'));
 const Help = lazy(() => import('./pages/Help'));
 const TentMap = lazy(() => import('./pages/staff/TentMap'));
@@ -66,6 +67,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/upi-pay/:token" element={page(UpiPay)} />
         <Route path="/register" element={<Register />} />
         <Route path="/events" element={<Events />} />
         <Route path="/event/:slug" element={<EventDetail />} />
