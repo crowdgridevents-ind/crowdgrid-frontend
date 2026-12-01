@@ -153,7 +153,8 @@ function PayStep({ order, onPaid, onBack }) {
   const razorpay = gw?.provider === 'RAZORPAY';
   // Razorpay completes UPI QR and app payments only with live keys. With test keys, UPI is practised
   // on this page instead (the server allows it only while the keys are test keys).
-  const testUpi = razorpay && gw?.testUpi === true && method === 'UPI';
+  // Test keys: Razorpay can't show UPI, so a separate "Pay by UPI QR" button offers our practice QR
+  const testUpi = razorpay && gw?.testUpi === true;
   const [upiApp, setUpiApp] = useState(''); // GPAY | PHONEPE | PAYTM: the app chosen for "pay on this device"
   const [approving, setApproving] = useState(false); // the practice "approve in your UPI app" step
   const [qr, setQr] = useState(null); // { token, expiresAt } once Pay made the UPI QR
@@ -201,7 +202,7 @@ function PayStep({ order, onPaid, onBack }) {
     try {
       const { data: start } = await API.post(`/orders/${order._id}/razorpay`);
       await openRazorpay(start, {
-        choice: method === 'UPI' ? 'UPI' : 'OTHER',
+        choice: gw?.testMode ? 'ALL' : 'UPI', // live keys: UPI (QR / GPay) first, then everything else
         payer: {
           name: payer.name.trim(),
           contact: `+${payer.countryCode}${payer.phone}`,
@@ -277,7 +278,7 @@ function PayStep({ order, onPaid, onBack }) {
   };
 
   return (
-    <form onSubmit={testUpi ? payTestUpi : razorpay ? payWithRazorpay : pay} className="space-y-5" noValidate>
+    <form onSubmit={razorpay ? payWithRazorpay : pay} className="space-y-5" noValidate>
       <div className="panel p-5">
         <h2 className="text-lg font-bold">Order summary</h2>
         {order.expiresAt && (
@@ -312,41 +313,13 @@ function PayStep({ order, onPaid, onBack }) {
             <p className="flex items-center gap-2 font-semibold"><Lock size={18} aria-hidden /> Secure payment by Razorpay</p>
             <p className="text-sm text-ink-soft">CrowdGrid never sees your card or UPI details.</p>
 
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How do you want to pay?">
-              {[
-                { id: 'UPI', label: 'UPI', sub: 'GPay, PhonePe, Paytm', icon: Smartphone },
-                { id: 'CARD', label: 'Card, net banking or wallet', sub: 'Debit or credit card, any bank', icon: CreditCard },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={method === m.id}
-                  onClick={() => setMethod(m.id)}
-                  className={`flex min-h-16 items-center gap-3 rounded-xl border px-4 text-left ${
-                    method === m.id ? 'border-terracotta bg-marigold-wash text-ink' : 'border-line bg-white text-ink-soft'
-                  }`}
-                >
-                  <m.icon size={22} aria-hidden />
-                  <span>
-                    <span className="block font-semibold">{m.label}</span>
-                    <span className="block text-sm">{m.sub}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            {testUpi && !qr && (
-              <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="test-upi">
-                Press <b>Pay</b> and a UPI QR code appears. Scan it with your phone camera and approve, or pay with GPay, PhonePe or Paytm on this device.
-              </p>
-            )}
-            {method === 'UPI' && !testUpi && (
-              <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="upi-how">
-                {isPhone()
-                  ? 'Tap GPay, PhonePe or Paytm in the next window. Your UPI app opens; approve the payment there with your UPI PIN, then come back here.'
-                  : 'A QR code opens in the next window. Scan it with GPay, PhonePe, Paytm or any UPI app on your phone and approve with your UPI PIN.'}
-              </p>
-            )}
+            <p className="rounded-xl bg-marigold-wash p-3 text-sm" data-testid="pay-how">
+              {testUpi
+                ? <><b>Pay</b> opens Razorpay's window for card, net banking or a wallet. For UPI, use <b>Pay by UPI QR</b> below.</>
+                : isPhone()
+                  ? <><b>Pay</b> opens Razorpay. Choose GPay, PhonePe or Paytm to approve in your UPI app, or pay by card, net banking or wallet.</>
+                  : <><b>Pay</b> opens Razorpay with a UPI QR code to scan with GPay, PhonePe or Paytm, or pay by card, net banking or wallet.</>}
+            </p>
 
             <fieldset className="space-y-3 pt-2">
               <legend className="mb-2 font-semibold">Payer details</legend>
@@ -460,8 +433,13 @@ function PayStep({ order, onPaid, onBack }) {
         )}
         <button type="submit" className={`btn-primary w-full text-lg ${approving || qr ? 'hidden' : ''}`} disabled={busy || approving || Boolean(qr) || !gw || gw.provider === 'UNKNOWN' || gw.ready === false}>
           <Lock size={18} aria-hidden />{' '}
-          {busy ? (razorpay && !testUpi ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
+          {busy ? (razorpay ? 'Waiting for payment…' : 'Processing payment…') : `Pay ${rupees(order.total)}`}
         </button>
+        {testUpi && !qr && !approving && (
+          <button type="button" className="btn-ink w-full text-lg" disabled={busy || gw.ready === false} onClick={(e) => payTestUpi(e)} data-testid="pay-upi-qr">
+            Pay by UPI QR (test)
+          </button>
+        )}
         <button type="button" className="btn-ghost w-full" disabled={busy} onClick={onBack}>Back to cart</button>
       </div>
     </form>
