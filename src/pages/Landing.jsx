@@ -28,19 +28,19 @@ import BigDays from '../components/BigDays';
 import YatraRing from '../components/heritage/YatraRing';
 
 /*
- * Each kind of gathering has a bright colour (panels, dots, illustrations) and a deep one
- * for anything carrying white text, so labels and buttons pass WCAG AA contrast.
+ * Red for pilgrimages, greys for public and company events (dots and edges only); `deep` carries
+ * white text, so labels and buttons pass WCAG AA contrast.
  */
 const KINDS = [
-  { id: 'pilgrimage', tab: 'yatras', color: '#E36F1E', deep: '#B4530F' },
-  { id: 'public', tab: 'public', color: '#1F3F8F', deep: '#1F3F8F' },
-  { id: 'corporate', tab: 'corporate', color: '#138A43', deep: '#0D6331' },
+  { id: 'pilgrimage', tab: 'yatras', color: '#CF2A44', deep: '#CF2A44' },
+  { id: 'public', tab: 'public', color: '#5B5E66', deep: '#24252B' },
+  { id: 'corporate', tab: 'corporate', color: '#8A8D96', deep: '#5B5E66' },
 ];
 const KIND_BY_TAB = Object.fromEntries(KINDS.map((k) => [k.tab, k]));
 const BENTO = [
-  { id: 'pilgrimage', tab: 'yatras', dot: '#E36F1E', size: 'lg' },
-  { id: 'public', tab: 'public', dot: '#6F9BE8', size: 'sm' },
-  { id: 'corporate', tab: 'corporate', dot: '#3DBE73', size: 'sm' },
+  { id: 'pilgrimage', tab: 'yatras', dot: '#FF6B7F', size: 'lg' },
+  { id: 'public', tab: 'public', dot: '#FFFFFF', size: 'sm' },
+  { id: 'corporate', tab: 'corporate', dot: '#C9CBD1', size: 'sm' },
 ];
 
 /* One gathering card: the photo fills the whole box, the name sits on the photo. */
@@ -138,7 +138,7 @@ function NextUp({ yatras, onInvite }) {
             : <div key={id} className={`${item} border-t border-line md:border-t-0 md:border-l`}>{body}</div>;
         })}
         <button type="button" onClick={onInvite} className={`${item} border-t border-line text-left hover:bg-mist md:border-t-0 md:border-l`}>
-          <span className="cg-dot cg-dot-lg shrink-0" style={{ background: '#138A43' }} />
+          <span className="cg-dot cg-dot-lg shrink-0" style={{ background: '#8A8D96' }} />
           <span className="min-w-0">
             <span className="block truncate font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">{t('kind.corporate')}</span>
             <span className="block truncate text-ink-soft">{t('next.inviteOnly')}. {t('next.enterCode')}</span>
@@ -325,7 +325,7 @@ function ForEveryone() {
         </div>
         <ul className="grid gap-3 sm:grid-cols-3">
           {ACCESS.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 rounded-2xl bg-[#14504f] px-4 ring-1 ring-white/10 py-4 font-semibold">
+            <li key={a.id} className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 ring-1 ring-white/10 py-4 font-semibold">
               <a.icon size={22} className="shrink-0 text-saffron-light" aria-hidden /> {t(`access.${a.id}`)}
             </li>
           ))}

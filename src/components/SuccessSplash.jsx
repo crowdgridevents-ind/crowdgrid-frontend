@@ -3,13 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 /*
  * One success moment for the whole app: log in, sign up, log out, every booking, payment and
  * cancellation. The same card every time; only the colour and icon say what happened:
- *   success: green tick     cancel: blue tick     leave: navy door-out arrow
+ *   success: red tick     cancel: charcoal tick     leave: charcoal door-out arrow
  * A circle pops in, its icon draws itself, a ring ripples out, one line of text, then it fades
  * away (about one second in all). If the action moves to another page, that page is swapped in
  * underneath while the card is still up, so the change reads as one smooth step.
  * Mounted once in main.jsx; call it from anywhere with useCelebrate().
  */
-const TONES = { success: 'var(--color-tulsi)', cancel: 'var(--color-blue)', leave: 'var(--color-navy)' };
+const TONES = { success: 'var(--color-terracotta)', cancel: 'var(--color-blue)', leave: 'var(--color-navy)' };
 const ICONS = {
   tick: 'M15 27 l7 7 l15 -16',
   out: 'M23 16 h-7 v20 h7 M27 26 h13 M35 21 l5 5 l-5 5',

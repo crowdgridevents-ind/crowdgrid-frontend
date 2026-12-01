@@ -11,7 +11,7 @@ import PageTitle from '../../components/PageTitle';
 const STATUS = {
   FREE: { label: 'Free', cls: 'border-2 border-tulsi bg-white text-tulsi hover:bg-tulsi-wash' },
   BOOKED: { label: 'Booked online', cls: 'border-2 border-ink bg-ink text-white hover:bg-dusk' },
-  HELD: { label: 'Walk-in / held', cls: 'border-2 border-ink-faint bg-[#c7cedb] text-ink hover:brightness-95' },
+  HELD: { label: 'Walk-in / held', cls: 'border-2 border-ink-faint bg-[#c9cbd1] text-ink hover:brightness-95' },
 };
 const day = (d) => (d ? fmtDate(`${d}T12:00:00+05:30`, { year: undefined }) : '');
 

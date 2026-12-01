@@ -4,9 +4,9 @@
  * face, and one short line under it. Put it inside a `cg-pagehead` row so actions sit on the right.
  */
 const TONES = {
-  saffron: '#e36f1e', // attendees
-  green: '#138a43', // volunteers, NGOs, corporate hosts
-  blue: '#1f3f8f', // authorities and admins
+  saffron: '#cf2a44', // attendees (red)
+  green: '#8a8d96', // volunteers, NGOs, corporate hosts (grey)
+  blue: '#5b5e66', // authorities and admins (dark grey)
 };
 
 export default function PageTitle({ kicker, tone = 'blue', title, lead, className = '' }) {

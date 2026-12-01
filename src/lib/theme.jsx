@@ -19,7 +19,7 @@ function apply(theme) {
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   // browser bar colour on phones follows the page
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0a0d0e' : '#1F3F8F');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#141519' : '#FFFFFF');
   window.dispatchEvent(new CustomEvent('cg-theme', { detail: theme }));
 }
 

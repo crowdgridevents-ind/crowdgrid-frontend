@@ -116,7 +116,7 @@ export default function Passbook() {
       const cards = printable.map((p) => ({
         label: (PASS_META[p.type] || PASS_META.PUBLIC).label,
         status: (PASS_STATE[p.state] || PASS_STATE.ACTIVE).text,
-        statusTone: p.state === 'UPCOMING' ? '#b45309' : '#138a43',
+        statusTone: p.state === 'UPCOMING' ? '#5b5e66' : '#1f2024',
         title: p.title,
         subtitle: p.subtitle,
         tone: TONE[p.type] || TONE.PUBLIC,

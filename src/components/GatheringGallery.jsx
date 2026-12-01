@@ -10,9 +10,9 @@ import { focusPosition, LANDING_MEDIA, srcSetOf } from '../data/landingMedia';
  * Captions sit under the photos, never on them.
  */
 const KINDS = {
-  pilgrimage: { tab: 'yatras', dot: '#E36F1E', deep: '#B4530F' },
-  public: { tab: 'public', dot: '#1F3F8F', deep: '#1F3F8F' },
-  corporate: { tab: 'corporate', dot: '#138A43', deep: '#0D6331' },
+  pilgrimage: { tab: 'yatras', dot: '#CF2A44', deep: '#CF2A44' },
+  public: { tab: 'public', dot: '#5B5E66', deep: '#24252B' },
+  corporate: { tab: 'corporate', dot: '#8A8D96', deep: '#5B5E66' },
 };
 // [kind, slot shape (width / height)]
 const ROWS = [

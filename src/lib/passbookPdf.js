@@ -103,7 +103,7 @@ class Page {
     this.ops.push(`${hex(color)} RG ${lw} w ${f(x1)} ${f(PAGE_H - y1)} m ${f(x2)} ${f(PAGE_H - y2)} l S`);
   }
   /** `y` is the text baseline. */
-  text(x, y, str, { size = 10, bold = false, color = '#1b1e28', align = 'left' } = {}) {
+  text(x, y, str, { size = 10, bold = false, color = '#1f2024', align = 'left' } = {}) {
     if (!str) return;
     let tx = x;
     if (align === 'right') tx = x - width(str, size, bold);
@@ -163,10 +163,10 @@ export function buildPassbookPdf({ cards, name, now = new Date(), makeQr = defau
 
   // Header (first page only)
   const stamp = pdfText(now.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }));
-  page.rect(MARGIN, y, PAGE_W - MARGIN * 2, 4, '#e36f1e');
-  page.text(MARGIN, y + 30, 'CrowdGrid - My Passbook', { size: 20, bold: true, color: '#142b66' });
-  page.text(MARGIN, y + 48, `${pdfText(name) || 'Pilgrim'}  |  ${cards.length} ${cards.length === 1 ? 'pass' : 'passes'}  |  Downloaded ${stamp}`, { size: 10, color: '#5b6470' });
-  page.text(PAGE_W - MARGIN, y + 30, 'Show each QR at its gate or counter', { size: 9, color: '#5b6470', align: 'right' });
+  page.rect(MARGIN, y, PAGE_W - MARGIN * 2, 4, '#cf2a44');
+  page.text(MARGIN, y + 30, 'CrowdGrid - My Passbook', { size: 20, bold: true, color: '#1f2024' });
+  page.text(MARGIN, y + 48, `${pdfText(name) || 'Pilgrim'}  |  ${cards.length} ${cards.length === 1 ? 'pass' : 'passes'}  |  Downloaded ${stamp}`, { size: 10, color: '#5b5e66' });
+  page.text(PAGE_W - MARGIN, y + 30, 'Show each QR at its gate or counter', { size: 9, color: '#5b5e66', align: 'right' });
   y += 64;
 
   const cardW = PAGE_W - MARGIN * 2;
@@ -176,8 +176,8 @@ export function buildPassbookPdf({ cards, name, now = new Date(), makeQr = defau
     if (y + CARD_H > bottom) newPage();
     const x = MARGIN;
     page.rect(x, y, cardW, CARD_H, '#ffffff');
-    page.strokeRect(x, y, cardW, CARD_H, '#d4d9e3', 0.8);
-    page.rect(x, y, 7, CARD_H, card.tone || '#1f3f8f');
+    page.strokeRect(x, y, cardW, CARD_H, '#e2e2e6', 0.8);
+    page.rect(x, y, 7, CARD_H, card.tone || '#cf2a44');
 
     // Left: QR code
     const qrX = x + 7 + 14;
@@ -185,21 +185,21 @@ export function buildPassbookPdf({ cards, name, now = new Date(), makeQr = defau
     try {
       page.qr(qrX, qrY, QR_SIZE, makeQr(card.qr));
     } catch {
-      page.strokeRect(qrX, qrY, QR_SIZE, QR_SIZE, '#d4d9e3');
-      page.text(qrX + QR_SIZE / 2 - 30, qrY + QR_SIZE / 2, 'QR unavailable', { size: 8, color: '#5b6470' });
+      page.strokeRect(qrX, qrY, QR_SIZE, QR_SIZE, '#e2e2e6');
+      page.text(qrX + QR_SIZE / 2 - 30, qrY + QR_SIZE / 2, 'QR unavailable', { size: 8, color: '#5b5e66' });
     }
 
     // Divider like a ticket tear
     const divX = qrX + QR_SIZE + 14;
-    for (let dy = y + 10; dy < y + CARD_H - 10; dy += 6) page.line(divX, dy, divX, dy + 3, '#c3c9d4', 0.8);
+    for (let dy = y + 10; dy < y + CARD_H - 10; dy += 6) page.line(divX, dy, divX, dy + 3, '#c9cbd1', 0.8);
 
     // Right: details
     const tx = divX + 16;
     const tw = x + cardW - 14 - tx;
     const limit = y + CARD_H - 10;
     let ty = y + 22;
-    page.text(tx, ty, pdfText(card.label).toUpperCase(), { size: 8.5, bold: true, color: card.tone || '#1f3f8f' });
-    if (card.status) page.text(x + cardW - 14, ty, pdfText(card.status), { size: 8.5, bold: true, color: card.statusTone || '#138a43', align: 'right' });
+    page.text(tx, ty, pdfText(card.label).toUpperCase(), { size: 8.5, bold: true, color: card.tone || '#cf2a44' });
+    if (card.status) page.text(x + cardW - 14, ty, pdfText(card.status), { size: 8.5, bold: true, color: card.statusTone || '#1f2024', align: 'right' });
     ty += 17;
     for (const l of wrap(pdfText(card.title) || 'Pass', 13.5, tw, true).slice(0, 2)) {
       page.text(tx, ty, l, { size: 13.5, bold: true });
@@ -207,7 +207,7 @@ export function buildPassbookPdf({ cards, name, now = new Date(), makeQr = defau
     }
     const sub = pdfText(card.subtitle);
     if (sub) {
-      page.text(tx, ty - 2, wrap(sub, 9.5, tw)[0], { size: 9.5, color: '#5b6470' });
+      page.text(tx, ty - 2, wrap(sub, 9.5, tw)[0], { size: 9.5, color: '#5b5e66' });
       ty += 12;
     }
     ty += 4;
@@ -217,7 +217,7 @@ export function buildPassbookPdf({ cards, name, now = new Date(), makeQr = defau
     for (const [k, v] of rows) {
       const lines = wrap(pdfText(v) || '-', 9, tw - keyW);
       if (ty + 1 > limit) break;
-      page.text(tx, ty, pdfText(k), { size: 9, color: '#5b6470' });
+      page.text(tx, ty, pdfText(k), { size: 9, color: '#5b5e66' });
       for (let i = 0; i < lines.length; i += 1) {
         if (ty + 1 > limit) break;
         const last = i < lines.length - 1 && ty + 12 + 1 > limit;
@@ -232,9 +232,9 @@ export function buildPassbookPdf({ cards, name, now = new Date(), makeQr = defau
   // Footers
   pages.forEach((p, i) => {
     const fy = PAGE_H - MARGIN;
-    p.line(MARGIN, fy - 14, PAGE_W - MARGIN, fy - 14, '#d4d9e3');
-    p.text(MARGIN, fy, 'CrowdGrid passbook. Keep this copy private: anyone holding it can use these passes.', { size: 8, color: '#5b6470' });
-    p.text(PAGE_W - MARGIN, fy, `Page ${i + 1} of ${pages.length}`, { size: 8, color: '#5b6470', align: 'right' });
+    p.line(MARGIN, fy - 14, PAGE_W - MARGIN, fy - 14, '#e2e2e6');
+    p.text(MARGIN, fy, 'CrowdGrid passbook. Keep this copy private: anyone holding it can use these passes.', { size: 8, color: '#5b5e66' });
+    p.text(PAGE_W - MARGIN, fy, `Page ${i + 1} of ${pages.length}`, { size: 8, color: '#5b5e66', align: 'right' });
   });
 
   // Assemble the file

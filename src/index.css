@@ -7,37 +7,40 @@
  * Contrast (WCAG): ink 16.8, ink-soft 8.2, ink-faint 4.9 on white; white on terracotta 5.0, blue 9.7, tulsi 7.4.
  */
 @theme {
-  --color-ink: #111c3a;
-  --color-ink-soft: #454f69;
-  --color-ink-faint: #5a647d;      /* 4.5:1 or better on sand and mist too */
+  /* Red, white and grey (Dec 2026). One colour, red, for actions, links, prices and attention;
+     everything else is white and greys. Old token names are kept so every page picks this up.
+     Contrast (WCAG): ink 16.3, ink-soft 6.5, ink-faint 4.9 on white; white on red 5.2, on charcoal 15. */
+  --color-ink: #1f2024;
+  --color-ink-soft: #5b5e66;
+  --color-ink-faint: #61646d;      /* 4.5:1 or better on sand and mist too */
   --color-paper: #ffffff;
-  --color-mist: #f4f6fb;          /* quiet surface: hover, grouped rows, page bands */
-  --color-sand: #edf0f7;          /* neutral chips */
-  --color-line: #dde2ec;          /* hairlines */
-  --color-edge: #7f89a2;          /* input borders: 3:1 against white */
-  --color-navy: #1b6a6b;          /* teal (was navy): footer, dotted bands, hero title cards */
-  --color-teal-mist: #d3ecea;     /* secondary text on the teal surfaces */
+  --color-mist: #f1f1f4;          /* quiet surface: hover, grouped rows */
+  --color-sand: #ececef;          /* neutral chips */
+  --color-line: #e2e2e6;          /* hairlines */
+  --color-edge: #8a8d96;          /* input borders: 3:1 against white */
+  --color-navy: #24252b;          /* charcoal: footer, hero cards, bands */
+  --color-teal-mist: #c9cbd1;     /* secondary text on charcoal */
 
-  --color-terracotta: #b4530f;    /* deep saffron: actions and links */
-  --color-terracotta-dark: #8a3f0b;
-  --color-terracotta-wash: #fdeedf;
-  --color-marigold: #e36f1e;      /* bright saffron: marks and dots, never small text on white */
-  --color-marigold-deep: #8a3f0b;
-  --color-marigold-wash: #fdeedf;
-  --color-saffron-light: #ffd9b8; /* saffron text on navy or blue */
+  --color-terracotta: #cf2a44;    /* red: actions and links (5.2 on white, 4.7 on the grey page) */
+  --color-terracotta-dark: #b8243b;
+  --color-terracotta-wash: #fdecef;
+  --color-marigold: #d6304a;      /* red marks: borders, dots */
+  --color-marigold-deep: #3a3c44; /* text on the neutral notice tint */
+  --color-marigold-wash: #ececef; /* neutral notices ("pay by", "not open yet") */
+  --color-saffron-light: #ffb3bf; /* light red text on charcoal */
 
-  --color-tulsi: #0d6331;         /* green: valid, available, done */
-  --color-leaf: #138a43;          /* bright green: marks and dots */
-  --color-tulsi-wash: #e5f3ea;
+  --color-tulsi: #1f2024;         /* "valid / available": ink with a tick, no green */
+  --color-leaf: #8a8d96;          /* grey marks and dots */
+  --color-tulsi-wash: #ececef;
 
-  --color-blue: #1f3f8f;
-  --color-blue-deep: #142b66;
-  --color-blue-wash: #e7edf9;
-  --color-blue-mist: #d5deed;     /* secondary text on navy or blue */
+  --color-blue: #24252b;          /* charcoal: secondary buttons, selected state */
+  --color-blue-deep: #0e0f12;
+  --color-blue-wash: #ececef;
+  --color-blue-mist: #c9cbd1;     /* secondary text on charcoal */
 
-  --color-kumkum: #c8102e;        /* red is for SOS and errors only */
-  --color-kumkum-wash: #fbeaea;
-  --color-dusk: #1b2750;
+  --color-kumkum: #cf2a44;        /* red: SOS and errors */
+  --color-kumkum-wash: #fdecef;
+  --color-dusk: #24252b;
 
   /* Mukta ships with the app, so text has a proper face offline and before web fonts load */
   --font-sans: "Plus Jakarta Sans", "Mukta", system-ui, sans-serif;
@@ -46,8 +49,8 @@
 
 body {
   position: relative;
-  background-color: #f7f6f3;
-  color: #111c3a;
+  background-color: #f4f4f6;
+  color: #1f2024;
   min-height: 100dvh;
 }
 
@@ -59,16 +62,8 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  /* colour comes from gradients (nothing to download): saffron light from the left,
-     chakra blue from the right, warm paper fading to a cool mist, over our own texture */
-  background-image:
-    radial-gradient(64rem 32rem at 0% 0%, rgba(227, 111, 30, 0.15), transparent 66%),
-    radial-gradient(56rem 30rem at 100% 0%, rgba(31, 63, 143, 0.11), transparent 64%),
-    linear-gradient(to bottom, rgba(251, 248, 243, 0.86), rgba(243, 245, 250, 0.9)),
-    url('/media/wave-texture.webp');
-  background-size: auto, auto, auto, cover;
-  background-repeat: no-repeat;
-  background-position: center;
+  /* plain light grey page: no glow, no texture */
+  background-image: none;
   will-change: transform;
 }
 
@@ -94,7 +89,7 @@ body::before {
   h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
   h2, h3 { letter-spacing: -0.012em; }
   p { text-wrap: pretty; }
-  :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) {
     /* Movement off everywhere; dialogs, alerts and the menu keep a short fade (styles/theme.css) */
     *:not(.cg-backdrop, .cg-dialog, .cg-toast, .cg-menu), *::before, *::after { animation: none !important; transition: none !important; }
@@ -111,13 +106,13 @@ body::before {
 @utility btn-brass { @apply btn bg-blue text-white hover:bg-blue-deep; }
 @utility btn-ink { @apply btn bg-blue text-white hover:bg-blue-deep; }
 @utility btn-ghost { @apply btn border-[1.5px] border-edge bg-paper text-ink hover:border-ink-faint hover:bg-mist disabled:border-edge disabled:bg-paper disabled:text-ink-soft; }
-@utility btn-sos { @apply btn bg-kumkum text-white hover:bg-[#9e1f1f]; }
+@utility btn-sos { @apply btn bg-kumkum text-white hover:bg-[#a51e34]; }
 
 @utility panel { @apply rounded-2xl border border-line bg-paper; }
 
 @utility field-label { @apply mb-1.5 block text-sm font-semibold text-ink; }
 @utility field {
-  @apply min-h-12 w-full rounded-xl border-[1.5px] border-edge bg-paper px-4 text-ink outline-none placeholder:text-ink-faint focus:border-blue;
+  @apply min-h-12 w-full rounded-xl border-[1.5px] border-edge bg-paper px-4 text-ink outline-none placeholder:text-ink-faint focus:border-ink;
 }
 
 @utility pill { @apply inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-xs sm:text-sm font-semibold; }
@@ -134,11 +129,10 @@ body::before {
   }
 }
 
-/* Saffron, white and green rule: one single bold line divided in three equal parts */
+/* Brand rule: one thin red line */
 @utility toran {
-  height: 6px;
-  background: linear-gradient(to right, #e36f1e 0 33.333%, #ffffff 33.333% 66.666%, #138a43 66.666% 100%);
-  box-shadow: 0 1px 2px rgba(17, 28, 58, 0.08);
+  height: 4px;
+  background: #d6304a;
 }
 
 /* Printing an invitation card: print only the card */

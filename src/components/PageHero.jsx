@@ -2,16 +2,16 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
 const TONE = {
-  pilgrimage: '#e36f1e',
-  public: '#4fb3ae',      // light teal edge
-  corporate: '#2da862',
+  pilgrimage: '#cf2a44',  // red edge
+  public: '#c9cbd1',      // light grey edge
+  corporate: '#8a8d96',   // mid grey edge
 };
 
 const BG_COLOR = {
-  pilgrimage: 'bg-[#5c0f1c]', // Rich royal temple maroon for Kumbh, Wari, Rath Yatra
-  public: 'bg-navy',          // teal for public events (the site's dark band colour)
-  corporate: 'bg-[#0d4424]',  // Deep emerald for corporate
-  all: 'bg-navy',             // teal for general/about
+  pilgrimage: 'bg-navy',     // charcoal bands for every kind; the edge colour tells them apart
+  public: 'bg-navy',
+  corporate: 'bg-navy',
+  all: 'bg-navy',
 };
 
 export default function PageHero({ kind = 'all', back, label, title, lead, children }) {

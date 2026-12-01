@@ -11,11 +11,11 @@ import { BarChart3, Table2 } from 'lucide-react';
  * and a "Table" view with the exact numbers.
  */
 // Site colours: blue, saffron, green
-export const SERIES = ['#1F3F8F', '#E36F1E', '#138A43'];
-export const BLUE_RAMP = ['#f1f6fd', '#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#2a78d6', '#1c5cab', '#104281'];
-const INK = '#1B1E28';
-const MUTED = '#4A4F5E';
-const GRID = '#E7E1D7';
+export const SERIES = ['#CF2A44', '#24252B', '#9A9CA4'];
+export const BLUE_RAMP = ['#fdf0f2', '#fbd5dc', '#f6aab7', '#ef7e92', '#e5566e', '#cf2a44', '#a91f36', '#7d1727']; // light to dark red
+const INK = '#1F2024';
+const MUTED = '#5B5E66';
+const GRID = '#E2E2E6';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const shortDay = (iso) => {

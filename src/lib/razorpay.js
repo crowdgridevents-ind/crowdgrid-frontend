@@ -73,7 +73,7 @@ export const openRazorpay = async (start, { payer, choice = 'UPI', onSuccess, on
     prefill,
     readonly: { name: Boolean(prefill.name), contact: Boolean(prefill.contact), email: Boolean(prefill.email) },
     config: { display: displayConfig(choice) },
-    theme: { color: '#e36f1e' }, // marigold
+    theme: { color: '#cf2a44' }, // brand red
     retry: { enabled: true },
     modal: { confirm_close: true, ondismiss: onClose },
     handler: onSuccess,

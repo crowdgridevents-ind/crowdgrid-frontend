@@ -147,11 +147,11 @@ export default function SearchSuggest({ variant = 'pill', onDone }) {
           className={pill ? 'h-9 w-full bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-ink-soft' : 'w-full bg-transparent text-base text-ink outline-none placeholder:text-ink-faint'}
         />
         {pill ? (
-          <button type="submit" aria-label={t('nav.search')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-white hover:bg-[#14504f]">
+          <button type="submit" aria-label={t('nav.search')} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-white hover:bg-[#3a3c44]">
             <Search size={13} strokeWidth={2.5} aria-hidden />
           </button>
         ) : (
-          <button type="submit" className="flex min-h-11 shrink-0 items-center rounded-lg bg-navy px-3.5 text-sm font-bold text-white hover:bg-[#14504f]">{t('nav.search')}</button>
+          <button type="submit" className="flex min-h-11 shrink-0 items-center rounded-lg bg-navy px-3.5 text-sm font-bold text-white hover:bg-[#3a3c44]">{t('nav.search')}</button>
         )}
       </form>
 

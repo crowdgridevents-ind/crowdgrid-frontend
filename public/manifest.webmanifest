@@ -4,8 +4,8 @@
   "description": "Verified shelter, langar, shuttles and emergency help for pilgrims.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F4F0",
-  "theme_color": "#1F3F8F",
+  "background_color": "#F4F4F6",
+  "theme_color": "#CF2A44",
   "icons": [
     {
       "src": "/assets/crowdgrid-icon-192.png",

@@ -16,9 +16,8 @@ export const PASS_META = {
   PROGRAMME: { label: 'Free programme pass', icon: CalendarHeart },
 };
 
-// Stub colour follows the kind of gathering: saffron for yatra services, blue for public
-// events, green for corporate badges. Staff IDs are navy. Spent passes turn grey.
-export const TONE = { LODGING: '#e36f1e', MEAL: '#e36f1e', TRANSIT: '#e36f1e', PUBLIC: '#1f3f8f', CORPORATE: '#138a43', VOLUNTEER: '#0f1a3c', PROGRAMME: '#e36f1e' };
+// Stub colour: red for every pass you can use, charcoal for staff IDs. Spent passes turn grey.
+export const TONE = { LODGING: '#cf2a44', MEAL: '#cf2a44', TRANSIT: '#cf2a44', PUBLIC: '#cf2a44', CORPORATE: '#cf2a44', VOLUNTEER: '#24252b', PROGRAMME: '#cf2a44' };
 const SPENT = ['REDEEMED', 'EXPIRED', 'CANCELLED'];
 
 export const PASS_STATE = {
@@ -74,7 +73,7 @@ export default function PassCard({ pass, expanded = true, onCancel }) {
   };
 
   return (
-    <article data-no-translate className="cg-ticket" style={{ '--ticket-tone': SPENT.includes(pass.state) ? '#dde2ec' : TONE[pass.type] || TONE.PUBLIC }}>
+    <article data-no-translate className="cg-ticket" style={{ '--ticket-tone': SPENT.includes(pass.state) ? '#c9cbd1' : TONE[pass.type] || TONE.PUBLIC }}>
       <span className="cg-ticket-stub" aria-hidden />
       <div className="cg-ticket-body">
       <div className="flex items-start gap-3 p-4">
