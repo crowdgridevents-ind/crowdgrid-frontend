@@ -116,7 +116,8 @@ function PublicEventCard({ event, onRegister, showRegister, large = false }) {
             <button
               type="button"
               className="btn-primary min-h-11 px-4 text-sm"
-              disabled={left === 0}
+              disabled={left === 0 || String(event._id || '').startsWith('sample-')}
+              title={String(event._id || '').startsWith('sample-') ? 'Connecting to live data' : undefined}
               onClick={() => onRegister(event)}
             >
               Register

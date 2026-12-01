@@ -129,9 +129,13 @@ export default function NgoPortal() {
     API.get('/ngo/dashboard')
       .then(({ data: d }) => {
         setData(d);
-        return API.get(`/events/${d.provider.eventId}`);
+        setError('');
+        // sectors only fill a dropdown: a failure here must not hide the dashboard
+        const eventId = d?.provider?.eventId?._id || d?.provider?.eventId;
+        if (eventId) {
+          API.get(`/events/${eventId}`).then(({ data: ev }) => setSectors(ev?.sectors || [])).catch(() => {});
+        }
       })
-      .then(({ data: ev }) => setSectors(ev.sectors || []))
       .catch((e) => setError(errorMessage(e)));
   }, []);
   useEffect(() => {
@@ -142,7 +146,7 @@ export default function NgoPortal() {
     API.get('/ngo/dashboard').then(({ data: d }) => setData(d)).catch(() => {});
   });
 
-  if (error) return <div className="shell py-10"><Notice tone="error">{error}</Notice></div>;
+  if (error && !data) return <div className="shell py-10"><Notice tone="error">{error}</Notice></div>;
   if (!data) return <Loading label="Loading your camps" />;
   const { provider, totals } = data;
 

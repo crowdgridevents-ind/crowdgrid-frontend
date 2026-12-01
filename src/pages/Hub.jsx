@@ -47,22 +47,31 @@ export default function Hub() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let alive = true;
+    // a different yatra: show its own sample right away, never the previous yatra
+    setEvent(defaultMatch);
+    setError('');
     API.get(`/events/${slug}`)
       .then(({ data }) => {
-        if (data) {
+        if (alive && data) {
           setEvent(data);
           setError('');
         }
       })
       .catch((e) => {
-        if (!defaultMatch) {
+        if (!alive) return;
+        // an unknown address is "not found", not the first sample yatra
+        if (!defaultMatch || e?.response?.status === 404) {
+          setEvent(null);
           setError(errorMessage(e));
         }
       });
+    return () => { alive = false; };
   }, [slug]);
 
   if (error && !event) return <div className="shell py-10"><Notice tone="error">{error}</Notice></div>;
   if (!event) return <Loading label="Opening yatra portal" />;
+  const isSample = String(event._id || '').startsWith('sample-');
   const tabs = TABS.filter((x) => !x.only || x.only === event.slug);
   const active = tabs.find((x) => x.id === params.get('tab')) || tabs[0];
 
@@ -130,9 +139,16 @@ export default function Hub() {
           <span>{t(`hint.${active.id}`)}</span>
         </p>
         <div className="pt-2">
-          <Suspense fallback={<Loading label="Loading" />}>
-            <active.Component event={event} />
-          </Suspense>
+          {/* Until the server answers, the page shows sample data. Booking and claiming on it would fail
+              at checkout, so those buttons wait. SOS always works (the control room keeps alerts without an event). */}
+          {isSample && active.id !== 'sos' && (
+            <Notice tone="info">Connecting to live availability. Booking opens in a few seconds.</Notice>
+          )}
+          <fieldset disabled={isSample && active.id !== 'sos'} className="m-0 min-w-0 border-0 p-0">
+            <Suspense fallback={<Loading label="Loading" />}>
+              <active.Component event={event} />
+            </Suspense>
+          </fieldset>
         </div>
       </div>
     </div>

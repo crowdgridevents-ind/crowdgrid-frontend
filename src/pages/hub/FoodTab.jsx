@@ -74,6 +74,7 @@ export default function FoodTab({ event }) {
   });
 
   const claim = async (slot) => {
+    if (busySlot) return; // one meal token at a time, even across kitchens
     if (!gate()) return;
     // names are asked for only when the token is for more than one person
     const sentNames = people > 1 ? names : '';
@@ -201,7 +202,7 @@ export default function FoodTab({ event }) {
                     <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-mist" aria-hidden>
                       <div className={`h-full rounded-full ${pct === 0 ? 'bg-kumkum' : pct < 20 ? 'bg-marigold' : 'bg-tulsi'}`} style={{ width: `${pct}%` }} />
                     </div>
-                    {!staff && <button type="button" className="btn-primary mt-4" disabled={slot.remaining < people || busySlot === slot._id} onClick={() => claim(slot)}>
+                    {!staff && <button type="button" className="btn-primary mt-4" disabled={slot.remaining < people || !!busySlot} onClick={() => claim(slot)}>
                       {slot.remaining === 0 ? t('food.allTaken') : busySlot === slot._id ? t('food.claiming') : people > 1 ? t('food.claimFor', { n: people }) : t('food.claim')}
                     </button>}
                   </>

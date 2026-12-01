@@ -30,7 +30,7 @@ function SosQueue({ eventId }) {
 
   const load = useCallback(() => {
     API.get('/sos', { params: { eventId } })
-      .then(({ data }) => setItems(data))
+      .then(({ data }) => { setItems(Array.isArray(data) ? data : []); setError(''); })
       .catch((e) => setError(errorMessage(e)));
   }, [eventId]);
 
@@ -181,7 +181,7 @@ function RecentActivity() {
   const [error, setError] = useState('');
   const load = useCallback(() => {
     API.get('/admin/audit', { params: { limit: 25 } })
-      .then(({ data }) => setItems(data))
+      .then(({ data }) => { setItems(Array.isArray(data) ? data : []); setError(''); })
       .catch((e) => setError(errorMessage(e)));
   }, []);
   useEffect(() => {
@@ -263,16 +263,20 @@ export default function ControlRoom() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    API.get('/events', { params: { kind: 'YATRA' } }).then(({ data: list }) => {
-      setEvents(list);
-      setEventId((list.find((e) => e.isFlagship) || list[0])?._id || '');
-    });
+    API.get('/events', { params: { kind: 'YATRA' } })
+      .then(({ data }) => {
+        const list = Array.isArray(data) ? data : [];
+        setEvents(list);
+        setEventId((list.find((e) => e.isFlagship) || list[0])?._id || '');
+        if (!list.length) setError('No yatra found. Add one under Events first.');
+      })
+      .catch((e) => setError(errorMessage(e)));
   }, []);
 
   const load = useCallback(() => {
     if (!eventId) return;
     API.get('/admin/overview', { params: { eventId } })
-      .then(({ data: d }) => setData(d))
+      .then(({ data: d }) => { setData(d); setError(''); })
       .catch((e) => setError(errorMessage(e)));
   }, [eventId]);
   useEffect(() => {

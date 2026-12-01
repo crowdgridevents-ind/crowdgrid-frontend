@@ -36,22 +36,38 @@ export default function EventDetail() {
   const loadPre = (id) =>
     API.get(`/events/${id}/my-prebooked`).then(({ data }) => setPre(data)).catch(() => setPre(null));
 
+  const userId = user?._id;
   useEffect(() => {
+    let alive = true;
+    // a different event or account: never keep the previous one's counts on screen
+    setEvent(defaultMatch);
+    setError('');
+    setMine(null);
+    setPre(null);
+    setAdded(false);
+    setPreAdded(false);
+    setFreeMsg(null);
     API.get(`/events/${slug}`)
       .then(({ data }) => {
-        if (data) {
+        if (alive && data) {
           setEvent(data);
           setError('');
-          if (user && data.kind === 'PUBLIC') loadMine(data._id);
-          if (user && takesPrebooking(data)) loadPre(data._id);
+          if (userId && data.kind === 'PUBLIC') loadMine(data._id);
+          if (userId && takesPrebooking(data)) loadPre(data._id);
         }
       })
       .catch((e) => {
-        if (!defaultMatch) {
+        if (!alive) return;
+        // a sample event the server no longer has is gone, so say so instead of offering it
+        if (!defaultMatch || e?.response?.status === 404) {
+          setEvent(null);
           setError(errorMessage(e));
         }
       });
-  }, [slug, user]);
+    return () => { alive = false; };
+  }, [slug, userId]);
+  // sample data shows while the server wakes up; it cannot be booked
+  const isSample = String(event?._id || '').startsWith('sample-');
 
   if (error && !event) return <div className="shell py-10"><Notice tone="error">{error}</Notice></div>;
   if (!event) return <Loading label="Loading event" />;
@@ -248,7 +264,7 @@ export default function EventDetail() {
                     {!over && preLeft > 0 && (
                       <PeopleStepper id="ev-prebook" label="Tickets to pre-book" value={preCount} max={preLeft} onChange={setPeople} hint={`Up to ${PREBOOK_MAX} pre-booked tickets per account.`} />
                     )}
-                    <button type="button" className="btn-primary w-full text-lg" disabled={over || preLeft === 0} onClick={prebookNow}>
+                    <button type="button" className="btn-primary w-full text-lg" disabled={isSample || over || preLeft === 0} onClick={prebookNow}>
                       <Ticket size={20} aria-hidden /> Pre-book · {rupees(preSplit.deposit)} now
                     </button>
                     <p className="text-sm text-ink-soft">
@@ -266,7 +282,7 @@ export default function EventDetail() {
                 {!over && left > 0 && (
                   <PeopleStepper id="ev-people" label="Tickets" value={Math.min(people, left)} max={left} onChange={setPeople} hint={`Up to ${MAX_PER_ACCOUNT} tickets per account. You can book them together or in more than one go.`} />
                 )}
-                <button type="button" className="btn-primary w-full text-lg" disabled={over || left === 0 || registering} onClick={register}>
+                <button type="button" className="btn-primary w-full text-lg" disabled={isSample || over || left === 0 || registering} onClick={register}>
                   <Ticket size={20} aria-hidden /> Register · {free ? 'Free' : rupees(event.ticketPrice * Math.min(people, Math.max(left, 1)))}
                 </button>
               </>
