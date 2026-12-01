@@ -93,7 +93,7 @@ export const POLICIES = [
         'Names and messages in Hindi, Marathi and other Indian scripts. Spelling checks only apply to English letters.',
         'Normal emphasis such as "Heeeelp" or "Wow!!!", abbreviations such as NDRF or CCTV, emoji, prices, times, dates and phone numbers in notes.',
         'Accessibility notes, such as needing a ramp, a sign-language interpreter or someone to write instead of call.',
-        'An SOS. If its optional note looks like random keys, the note is left out and the alert is still sent at once.',
+        'An SOS. Its optional note is always sent; if it looks like random keys it is only marked "may be typed in a hurry" for responders, and the alert goes out at once.',
       ] },
       { h: 'If your text is refused by mistake', p: [
         <>Tell us what you typed and in which box: {mail}. We will fix the rule.</>,
@@ -203,7 +203,7 @@ export const POLICIES = [
       { h: 'What happens when you press SOS', li: [
         'Your location at that moment, the kind of help and your optional note go to the control room and nearby volunteers.',
         'While the alert is open, your location may update so responders can find you.',
-        'An SOS is never refused because of its note. If the note looks like random keys, it is left out and the alert still goes.',
+        'An SOS is never refused because of its note. The note is always passed on; if it looks like random keys, responders see it marked "may be typed in a hurry".',
         'To stop misuse, one account can raise at most 5 SOS alerts in 10 minutes.',
       ] },
       { h: 'Missing and found persons', li: [

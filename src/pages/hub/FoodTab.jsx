@@ -56,14 +56,13 @@ export default function FoodTab({ event }) {
   const load = useCallback(() => {
     API.get('/food', { params: { eventId: event._id, date, sector: sector || undefined } })
       .then(({ data: d }) => {
-        if (d && Array.isArray(d.centers) && d.centers.length > 0) {
+        // the server's answer always replaces what is shown, even when no kitchen matches
+        if (d && Array.isArray(d.centers)) {
           setData(d);
           setError('');
         }
       })
-      .catch(() => {
-        // Keep fallback food centers if backend is asleep
-      });
+      .catch((e) => setError(errorMessage(e)));
   }, [event._id, date, sector]);
 
   useEffect(() => {

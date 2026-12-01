@@ -321,14 +321,14 @@ export default function LodgingTab({ event }) {
   const load = useCallback(() => {
     API.get('/lodgings', { params: { eventId: event._id, ...filters } })
       .then(({ data }) => {
-        if (Array.isArray(data) && data.length > 0) {
+        // the server's answer always replaces what is shown, even an empty list
+        // (then the "no camps found" note appears instead of old or sample camps)
+        if (Array.isArray(data)) {
           setLodgings(data);
           setError('');
         }
       })
-      .catch(() => {
-        // Keep fallback lodgings if offline/starting up
-      });
+      .catch((e) => setError(errorMessage(e)));
   }, [event._id, filters]);
 
   useEffect(() => {

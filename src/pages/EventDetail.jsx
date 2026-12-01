@@ -24,6 +24,7 @@ export default function EventDetail() {
   const [event, setEvent] = useState(defaultMatch);
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
+  const [registering, setRegistering] = useState(false); // one free registration at a time
   const [freeMsg, setFreeMsg] = useState(null);
   const [people, setPeople] = useState(1);
   const [mine, setMine] = useState(null); // { held, left } tickets this account already has
@@ -82,6 +83,8 @@ export default function EventDetail() {
   const register = async () => {
     if (!user) return navigate('/login', { state: { from: `/event/${slug}` } });
     if (free) {
+      if (registering) return;
+      setRegistering(true);
       try {
         const { data } = await API.post(`/events/${event._id}/register`, { people: Math.min(people, left) });
         cachePass(data.pass);
@@ -91,6 +94,8 @@ export default function EventDetail() {
         loadMine(event._id);
       } catch (e) {
         setFreeMsg({ tone: 'error', text: errorMessage(e) });
+      } finally {
+        setRegistering(false);
       }
       return;
     }
@@ -261,7 +266,7 @@ export default function EventDetail() {
                 {!over && left > 0 && (
                   <PeopleStepper id="ev-people" label="Tickets" value={Math.min(people, left)} max={left} onChange={setPeople} hint={`Up to ${MAX_PER_ACCOUNT} tickets per account. You can book them together or in more than one go.`} />
                 )}
-                <button type="button" className="btn-primary w-full text-lg" disabled={over || left === 0} onClick={register}>
+                <button type="button" className="btn-primary w-full text-lg" disabled={over || left === 0 || registering} onClick={register}>
                   <Ticket size={20} aria-hidden /> Register · {free ? 'Free' : rupees(event.ticketPrice * Math.min(people, Math.max(left, 1)))}
                 </button>
               </>

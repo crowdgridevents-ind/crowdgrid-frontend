@@ -306,7 +306,7 @@ function PayStep({ order, onPaid, onBack }) {
 
             {gw.testMode && (
               <p className="rounded-xl bg-mist p-3 text-sm text-ink-soft">
-                <b>Test mode, no real money.</b> UPI is paid on this page (Test UPI above). For cards, Razorpay's window opens: use 4111 1111 1111 1111 with any future expiry and any CVV.
+                <b>Test mode, no real money.</b> Razorpay's window opens: for a card use 4111 1111 1111 1111 with any future expiry and any CVV. UPI apps and QR only work with live keys.
               </p>
             )}
             {gw.ready === false && <Notice tone="error">Online payments are not set up yet. Please try again later.</Notice>}
