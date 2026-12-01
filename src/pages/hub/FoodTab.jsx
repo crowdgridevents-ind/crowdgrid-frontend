@@ -12,6 +12,7 @@ import { canBook, useAuth } from '../../lib/auth';
 import { useLive } from '../../lib/realtime';
 import { useCelebrate } from '../../components/SuccessSplash';
 import { DEFAULT_FOOD_DATA } from '../../data/defaultHubServices';
+import { nameListError } from '../../lib/validate';
 
 const MEAL_TIMES = { BREAKFAST: '7 – 9 am', LUNCH: '12 – 3 pm', DINNER: '7 – 10 pm' };
 
@@ -73,6 +74,8 @@ export default function FoodTab({ event }) {
 
   const claim = async (slot) => {
     if (!gate()) return;
+    const namesProblem = nameListError(names);
+    if (namesProblem) return setError(namesProblem);
     setBusySlot(slot._id);
     setError('');
     try {
@@ -154,7 +157,9 @@ export default function FoodTab({ event }) {
           <div className="flex-1">
             <label htmlFor="meal-names" className="field-label">Names (optional)</label>
             <input id="meal-names" className="field" placeholder="e.g. Ramesh, Lata, Aai, Baba" value={names} onChange={(e) => setNames(e.target.value.replace(/[^\p{L}\p{M} ,.'-]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 300))} maxLength={300} aria-describedby="meal-names-help" />
-            <p id="meal-names-help" className="mt-1 text-sm text-ink-soft">Letters only, separated by commas</p>
+            {nameListError(names)
+              ? <p id="meal-names-help" className="mt-1 text-sm font-semibold text-kumkum" role="alert">{nameListError(names)}</p>
+              : <p id="meal-names-help" className="mt-1 text-sm text-ink-soft">Letters only, separated by commas</p>}
           </div>
         )}
       </div>}

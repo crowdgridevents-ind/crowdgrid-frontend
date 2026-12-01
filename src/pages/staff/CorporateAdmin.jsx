@@ -343,7 +343,7 @@ function CreateEventForm({ onCreated, onCancel }) {
       windowError(when),
       textError(form.description, 'Description', 'longText'),
       filled.length ? '' : 'Add at least one session or meal',
-      ...filled.map((x, i) => textError(x.title, `Session ${i + 1} title`, { min: 2, max: 120, kind: 'text' })),
+      ...filled.map((x, i) => textError(x.title, `Session ${i + 1} title`, { min: 2, max: 120, kind: 'text', quality: 'title' })),
     );
     if (problem) return setError(`Please fix the highlighted fields. ${problem}`);
     setBusy(true);

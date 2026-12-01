@@ -14,6 +14,7 @@ import { MAX_PER_ACCOUNT } from '../../lib/limits';
 import { useT } from '../../lib/i18n';
 import { useCelebrate } from '../../components/SuccessSplash';
 import { DEFAULT_LODGINGS } from '../../data/defaultHubServices';
+import { textError } from '../../lib/validate';
 
 const MAX_BEDS = MAX_PER_ACCOUNT; // 5 beds per account on any one night
 const MAX_NIGHTS = 5; // same limit as the server: the longest stay
@@ -173,6 +174,8 @@ function BookingForm({ lodging, onDone, onCancel, onAdded, stay, prefill = {} })
     setError('');
     if (beds === 0) return setError(t('lodging.pickFirst'));
     if (guestNames.some((n) => n.length < 2)) return setError(t('lodging.namesNeeded'));
+    const nameProblem = guestNames.map((n, i) => textError(n, rows[i].label, 'personName', { required: true })).find(Boolean);
+    if (nameProblem) return setError(nameProblem);
     const input = { beds, guestNames, checkIn, checkOut, ...(mode === 'pick' ? { bedNos: picked.map((p) => p.bedNo) } : {}) };
     const where = mode === 'pick' ? rows.map((r) => r.label).join(', ') : `${beds} bed${beds > 1 ? 's' : ''}`;
     if (price > 0) {
@@ -255,7 +258,11 @@ function BookingForm({ lodging, onDone, onCancel, onAdded, stay, prefill = {} })
                 minLength={2}
                 maxLength={60}
                 required
+                aria-invalid={names[r.key]?.trim().length >= 2 && textError(names[r.key], 'Name', 'personName') ? 'true' : 'false'}
               />
+              {names[r.key]?.trim().length >= 2 && textError(names[r.key], 'Name', 'personName') && (
+                <span className="mt-1 block text-sm font-semibold text-kumkum" role="alert">{textError(names[r.key], 'Name', 'personName')}</span>
+              )}
             </label>
           ))}
         </fieldset>

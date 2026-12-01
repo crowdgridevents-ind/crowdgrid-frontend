@@ -9,6 +9,8 @@ import Notice, { Loading } from '../../components/Notice';
 import VolunteerReview from './VolunteerReview';
 import HostRequests from './HostRequests';
 import { KitchenServiceQueue, ProgrammeQueue, ServiceRequestQueue } from './KitchenRequests';
+import { ReasonField } from '../../components/Fields';
+import { reasonError } from '../../lib/validate';
 
 /*
  * Everything waiting for a decision, in one place:
@@ -60,12 +62,8 @@ function Organisation({ p, onDone }) {
           </div>
         ) : (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <label className="field-label" htmlFor={`pr-${p._id}`}>Reason (the organisation sees this)</label>
-              <input id={`pr-${p._id}`} className="field" autoFocus maxLength={120} aria-describedby={`pr-${p._id}-hint`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The registration number does not match the trust's name" />
-              <p id={`pr-${p._id}-hint`} className="mt-1 text-sm text-ink-soft">At least 5 characters.</p>
-            </div>
-            <button type="button" className="btn-primary bg-kumkum" disabled={busy || reason.trim().length < 5} onClick={() => decide('REJECTED')}>Reject</button>
+            <ReasonField id={`pr-${p._id}`} label="Reason (the organisation sees this)" who="the organisation" value={reason} onChange={setReason} placeholder="e.g. The registration number does not match the trust's name" />
+            <button type="button" className="btn-primary bg-kumkum" disabled={busy || Boolean(reasonError(reason, 'the organisation'))} onClick={() => decide('REJECTED')}>Reject</button>
             <button type="button" className="btn-ghost" disabled={busy} onClick={() => setRejecting(false)}>Back</button>
           </div>
         )}

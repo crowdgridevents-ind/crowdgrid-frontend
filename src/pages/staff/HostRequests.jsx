@@ -6,6 +6,8 @@ import { fmtDate } from '../../lib/format';
 import PageTitle from '../../components/PageTitle';
 import Notice, { Loading } from '../../components/Notice';
 import { useCelebrate } from '../../components/SuccessSplash';
+import { ReasonField, TextField } from '../../components/Fields';
+import { reasonError, textError } from '../../lib/validate';
 
 /*
  * Super Admin: organisations asking to host events. Each request shows a checklist worked out
@@ -64,7 +66,8 @@ function Request({ a, onDone }) {
 
   const decide = async (decision) => {
     setError('');
-    if (decision === 'REJECTED' && reason.trim().length < 5) return setError('Write a reason: the organisation will see it.');
+    const problem = decision === 'REJECTED' ? reasonError(reason, 'the organisation') : textError(note, 'Note', 'shortText');
+    if (problem) return setError(problem);
     setBusy(true);
     try {
       await API.post(`/hosts/${a._id}/decision`, decision === 'APPROVED' ? { decision, note: note.trim() || undefined } : { decision, reason: reason.trim() });
@@ -130,20 +133,14 @@ function Request({ a, onDone }) {
         <div className="mt-5 border-t border-line pt-4">
           {!rejecting ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label className="field-label" htmlFor={`note-${a._id}`}>Note for the record <span className="font-normal text-ink-soft">(optional)</span></label>
-                <input id={`note-${a._id}`} className="field" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Called the principal's office, certificate matches" />
-              </div>
+              <TextField id={`note-${a._id}`} className="flex-1" label="Note for the record" rule="shortText" value={note} onChange={setNote} placeholder="e.g. Called the principal's office, certificate matches" />
               {c.accountAgeDays != null && <button type="button" className="btn-primary" disabled={busy} onClick={() => decide('APPROVED')}>Approve as {ROLE_AFTER[a.kind]}</button>}
               <button type="button" className="btn-ghost" disabled={busy} onClick={() => setRejecting(true)}>Reject…</button>
             </div>
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <label className="field-label" htmlFor={`reason-${a._id}`}>Reason (the organisation sees this)</label>
-                <input id={`reason-${a._id}`} className="field" value={reason} maxLength={120} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The certificate is for a different trust" />
-              </div>
-              <button type="button" className="btn-primary bg-kumkum" disabled={busy} onClick={() => decide('REJECTED')}>Reject request</button>
+              <ReasonField id={`reason-${a._id}`} label="Reason (the organisation sees this)" who="the organisation" value={reason} onChange={setReason} placeholder="e.g. The certificate is for a different trust" />
+              <button type="button" className="btn-primary bg-kumkum" disabled={busy || Boolean(reasonError(reason, 'the organisation'))} onClick={() => decide('REJECTED')}>Reject request</button>
               <button type="button" className="btn-ghost" disabled={busy} onClick={() => setRejecting(false)}>Back</button>
             </div>
           )}
