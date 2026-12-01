@@ -6,7 +6,7 @@ import { canBook, useAuth } from '../lib/auth';
 import { cachePass } from '../lib/passCache';
 import { rupees, useCart } from '../lib/cart';
 import { categoryLabel, fmtDate, fmtDateTime, fmtTime } from '../lib/format';
-import { inPrebooking } from '../lib/prebook';
+import { inPrebooking, notYetOpen } from '../lib/prebook';
 import EventCategoryIcon from './EventCategoryIcon';
 import Notice from './Notice';
 
@@ -102,8 +102,13 @@ function PublicEventCard({ event, onRegister, showRegister, large = false }) {
           <Link to={`/event/${event.slug}`} className="btn-ghost min-h-11 px-3 text-sm">
             Details
           </Link>
-          {showRegister && event.ticketPrice > 0 && inPrebooking(event) ? (
-            // Before booking opens: pre-book on the event page (25% now)
+          {showRegister && notYetOpen(event) ? (
+            // More than 60 days out: the event page says when pre-booking opens
+            <Link to={`/event/${event.slug}`} className="btn-ghost min-h-11 px-4 text-sm">
+              Opens soon
+            </Link>
+          ) : showRegister && inPrebooking(event) ? (
+            // 60 to 45 days out: pre-book on the event page (25% now)
             <Link to={`/event/${event.slug}`} className="btn-primary min-h-11 px-4 text-sm">
               Pre-book
             </Link>
