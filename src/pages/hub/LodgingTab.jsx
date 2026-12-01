@@ -261,7 +261,7 @@ function BookingForm({ lodging, onDone, onCancel, onAdded, stay, prefill = {} })
                 aria-invalid={names[r.key]?.trim().length >= 2 && textError(names[r.key], 'Name', 'personName') ? 'true' : 'false'}
               />
               {names[r.key]?.trim().length >= 2 && textError(names[r.key], 'Name', 'personName') && (
-                <span className="mt-1 block text-sm font-semibold text-kumkum" role="alert">{textError(names[r.key], 'Name', 'personName')}</span>
+                <span className="mt-1 block text-sm font-semibold text-kumkum" aria-live="polite">{textError(names[r.key], 'Name', 'personName')}</span>
               )}
             </label>
           ))}

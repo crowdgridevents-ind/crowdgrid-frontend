@@ -25,7 +25,7 @@ const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00+05:30`) - new 
 /** A list of short text rows the host can add to and remove from (sectors, tips). */
 function RowList({ idPrefix, label, items, onChange, max, placeholder, rule = 'venue', addLabel }) {
   const update = (i, v) => onChange(items.map((x, j) => (j === i ? v : x)));
-  const errorOf = (value, i) => (String(value).trim() ? textError(value, `${label} ${i + 1}`, rule === 'tip' ? TIP_RULE : rule) : '');
+  const errorOf = (value, i) => (String(value).trim().length >= 2 ? textError(value, `${label} ${i + 1}`, rule === 'tip' ? TIP_RULE : rule) : '');
   return (
     <div className="space-y-2">
       {items.map((value, i) => (
@@ -39,9 +39,9 @@ function RowList({ idPrefix, label, items, onChange, max, placeholder, rule = 'v
               placeholder={placeholder}
               onChange={(e) => update(i, rule === 'tip' ? e.target.value.slice(0, 200) : cleanText(e.target.value, rule))}
               aria-invalid={errorOf(value, i) ? 'true' : 'false'}
-              aria-describedby={`${idPrefix}-${i}-help`}
+              aria-describedby={errorOf(value, i) ? `${idPrefix}-${i}-help` : undefined}
             />
-            {errorOf(value, i) && <p id={`${idPrefix}-${i}-help`} className="mt-1 text-sm font-semibold text-kumkum" role="alert">{errorOf(value, i)}</p>}
+            {errorOf(value, i) && <p id={`${idPrefix}-${i}-help`} className="mt-1 text-sm font-semibold text-kumkum" aria-live="polite">{errorOf(value, i)}</p>}
           </div>
           <button type="button" className="btn-ghost min-h-11 px-3" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${label.toLowerCase()} ${i + 1}`}>
             <Trash2 size={18} aria-hidden />

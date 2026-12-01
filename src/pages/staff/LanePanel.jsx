@@ -44,6 +44,7 @@ export default function LanePanel({ eventId }) {
   const lane = net?.lanes.find((l) => l.id === selected);
 
   const pick = (id) => {
+    setError('');
     const l = net.lanes.find((x) => x.id === id);
     setSelected(id);
     setForm({ status: l.manualStatus, note: l.note || '' });
@@ -52,11 +53,13 @@ export default function LanePanel({ eventId }) {
 
   const save = async (e) => {
     e.preventDefault();
+    setError('');
     const problem = form.status === 'NORMAL' ? '' : textError(form.note, 'Reason', 'shortText');
     if (problem) return setError(problem);
     setSaving(true);
     try {
-      await API.patch(`/route/lanes/${selected}`, form);
+      // the reason box is hidden for Normal, so nothing typed there earlier is sent
+      await API.patch(`/route/lanes/${selected}`, { status: form.status, note: form.status === 'NORMAL' ? '' : form.note });
       setSelected('');
       setSaved(`${lane.name} marked ${LANE_STYLE[form.status].label.toLowerCase()}. Pilgrims' routes update now.`);
       load();
@@ -107,7 +110,7 @@ export default function LanePanel({ eventId }) {
                 </div>
               </fieldset>
               {form.status !== 'NORMAL' && (
-                <TextField id="lane-note" label="Reason (shown to staff)" rule="shortText" optionalLabel={false} value={form.note} onChange={(note) => setForm((f) => ({ ...f, note }))} placeholder="e.g. Procession passing until 11:00" />
+                <TextField id="lane-note" label="Reason (shown to staff)" rule="shortText" value={form.note} onChange={(note) => setForm((f) => ({ ...f, note }))} placeholder="e.g. Procession passing until 11:00" />
               )}
               <div className="flex gap-2">
                 <button type="submit" className="btn-ink" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>

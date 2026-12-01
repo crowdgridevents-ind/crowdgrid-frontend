@@ -139,6 +139,7 @@ function ApplyForm({ onSent }) {
         <span>The details are correct, and I am allowed to apply on behalf of this kitchen service.</span>
       </label>
       <Notice tone="error">{error}</Notice>
+      <p className="text-sm text-ink-soft">By sending this you agree to the <Link to="/policies/partners" className="font-semibold underline">organiser, provider and volunteer policy</Link>.</p>
       <button type="submit" className="btn-primary w-full sm:w-auto" disabled={busy}>{busy ? 'Sending…' : 'Send for recognition'}</button>
     </form>
   );

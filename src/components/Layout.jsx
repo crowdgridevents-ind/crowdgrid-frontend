@@ -530,6 +530,7 @@ export default function Layout() {
             <p className="font-semibold text-white">Help</p>
             <ul className="mt-2 text-sm">
               <li><Link className="hover:text-white" to="/help">Help centre &amp; FAQs</Link></li>
+              <li><Link className="hover:text-white" to="/policies">Policies</Link></li>
               <li><button type="button" className="hover:text-white" onClick={openTour}>Take the tour</button></li>
               <li><Link className="hover:text-white" to={`/yatra/${SITE.flagshipSlug}?tab=sos`}>SOS &amp; lost and found</Link></li>
               <li>Emergency <a className="font-bold text-white underline" href="tel:112">112</a></li>
@@ -540,6 +541,14 @@ export default function Layout() {
         </div>
         <div className="border-t border-white/15 py-4 text-center text-sm">
           © 2026 CrowdGrid, a capstone project
+          <nav aria-label="Legal" className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+            <Link className="hover:text-white" to="/policies/terms">Terms of use</Link>
+            <Link className="hover:text-white" to="/policies/privacy">Privacy</Link>
+            <Link className="hover:text-white" to="/policies/refunds">Refunds</Link>
+            <Link className="hover:text-white" to="/policies/acceptable-use">Acceptable use</Link>
+            <Link className="hover:text-white" to="/policies/sos">SOS &amp; safety</Link>
+            <Link className="hover:text-white" to="/policies/accessibility">Accessibility</Link>
+          </nav>
         </div>
       </footer>
     </div>

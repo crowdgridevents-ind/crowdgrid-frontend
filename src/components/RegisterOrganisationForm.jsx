@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import API, { errorMessage } from '../lib/api';
 import Notice from './Notice';
 import { TextField } from './Fields';
@@ -75,6 +76,7 @@ export default function RegisterOrganisationForm({ onDone }) {
         <TextField id="o-reg" label="Registration number" rule="regNumber" value={form.registrationNumber} onChange={(x) => put('registrationNumber')(x.toUpperCase())} showErrors={tried} placeholder="e.g. MH/2019/0012345" />
       </div>
       <TextField id="o-desc" label="What you'll provide" rule="longText" multiline rows={2} value={form.description} onChange={put('description')} showErrors={tried} placeholder="e.g. 200 beds in family tents and two langar kitchens" />
+      <p className="text-sm text-ink-soft">By sending this you agree to the <Link to="/policies/partners" className="font-semibold underline">organiser, provider and volunteer policy</Link>.</p>
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send for verification'}</button>
     </form>
   );

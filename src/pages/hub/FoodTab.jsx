@@ -45,6 +45,8 @@ export default function FoodTab({ event }) {
   const celebrate = useCelebrate();
   const [people, setPeople] = useState(1);
   const [names, setNames] = useState('');
+  const [namesTouched, setNamesTouched] = useState(false);
+  const namesError = namesTouched && people > 1 ? nameListError(names, people) : '';
 
   useEffect(() => {
     const s = params.get('sector');
@@ -74,12 +76,14 @@ export default function FoodTab({ event }) {
 
   const claim = async (slot) => {
     if (!gate()) return;
-    const namesProblem = nameListError(names);
-    if (namesProblem) return setError(namesProblem);
+    // names are asked for only when the token is for more than one person
+    const sentNames = people > 1 ? names : '';
+    const namesProblem = nameListError(sentNames, people);
+    if (namesProblem) { setNamesTouched(true); return setError(namesProblem); }
     setBusySlot(slot._id);
     setError('');
     try {
-      const { data: res } = await API.post(`/food/slots/${slot._id}/claim`, { people, names });
+      const { data: res } = await API.post(`/food/slots/${slot._id}/claim`, { people, names: sentNames });
       cachePass(res.pass);
       setClaimed(res);
       celebrate({ title: 'Meal token ready', line: 'Show the QR at the counter.' });
@@ -156,10 +160,11 @@ export default function FoodTab({ event }) {
         {people > 1 && (
           <div className="flex-1">
             <label htmlFor="meal-names" className="field-label">Names (optional)</label>
-            <input id="meal-names" className="field" placeholder="e.g. Ramesh, Lata, Aai, Baba" value={names} onChange={(e) => setNames(e.target.value.replace(/[^\p{L}\p{M} ,.'-]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 300))} maxLength={300} aria-describedby="meal-names-help" />
-            {nameListError(names)
-              ? <p id="meal-names-help" className="mt-1 text-sm font-semibold text-kumkum" role="alert">{nameListError(names)}</p>
-              : <p id="meal-names-help" className="mt-1 text-sm text-ink-soft">Letters only, separated by commas</p>}
+            <input id="meal-names" className="field" placeholder="e.g. Ramesh, Lata, Aai, Baba" value={names} onChange={(e) => setNames(e.target.value.replace(/[^\p{L}\p{M} ,.'-]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 300))} onBlur={() => setNamesTouched(true)} maxLength={300} aria-describedby="meal-names-help" aria-invalid={namesError ? 'true' : 'false'} />
+            {/* shown after leaving the box (or pressing claim), not while a name is half typed */}
+            <p id="meal-names-help" className={`mt-1 text-sm ${namesError ? 'font-semibold text-kumkum' : 'text-ink-soft'}`} aria-live="polite">
+              {namesError || 'Letters only, separated by commas'}
+            </p>
           </div>
         )}
       </div>}

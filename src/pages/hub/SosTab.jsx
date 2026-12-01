@@ -90,6 +90,7 @@ function SosBeacon({ event }) {
   const [state, setState] = useState({ phase: 'idle' });
   const [type, setType] = useState('MEDICAL');
   const [note, setNote] = useState('');
+  const noteHint = note.trim().length >= 6 && Boolean(textError(note, 'Note', 'sosMessage'));
   const [latest, setLatest] = useState(null);
 
   // The pilgrim's latest alert (open, or closed in the last hour) stays on screen with its status
@@ -114,8 +115,8 @@ function SosBeacon({ event }) {
     const pos = await getPosition();
     setState({ phase: 'sending', pos });
     try {
-      const message = note.trim() && !textError(note, 'Note', 'sosMessage') ? note.trim() : '';
-      const { data } = await API.post('/sos', { eventId: event._id, type, ...(message ? { message } : {}), ...(pos || {}) });
+      // the note is always sent, even if it looks hurried: responders read every word
+      const { data } = await API.post('/sos', { eventId: event._id, type, ...(note.trim() ? { message: note.trim() } : {}), ...(pos || {}) });
       setState({ phase: 'sent', pos, updated: data.updated });
       setLatest(data.incident);
       loadMine();
@@ -159,11 +160,11 @@ function SosBeacon({ event }) {
           ))}
         </div>
         <label className="sr-only" htmlFor="sos-note">{t('sos.notePlaceholder')}</label>
-        <input id="sos-note" className="field mt-3" maxLength={300} placeholder={t('sos.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="sos-note-help" />
-        {/* An SOS is never blocked by its note: random keys are left out and the alert still goes */}
-        {note.trim() && textError(note, 'Note', 'sosMessage') && (
-          <p id="sos-note-help" className="mt-1 text-sm font-semibold text-marigold-deep" role="status">
-            {textError(note, 'Your note', 'sosMessage')}. It will be left out; the SOS is still sent.
+        <input id="sos-note" className="field mt-3" maxLength={300} placeholder={t('sos.notePlaceholder')} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby={noteHint ? 'sos-note-help' : undefined} />
+        {/* An SOS is never blocked or emptied by its note; a hurried note is only pointed out */}
+        {noteHint && (
+          <p id="sos-note-help" className="mt-1 text-sm font-semibold text-marigold-deep" aria-live="polite">
+            Your note looks hurried. Add a word or two if you can; the SOS is sent either way.
           </p>
         )}
       </fieldset>
