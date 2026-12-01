@@ -135,18 +135,23 @@ export function PublicEventList({ events = [], from = '/', emptyMessage, large =
   const navigate = useNavigate();
   const [added, setAdded] = useState(null);
   const [freeMsg, setFreeMsg] = useState(null);
+  const [registering, setRegistering] = useState(null); // event id being registered: a second tap is ignored
 
   const register = async (event) => {
     if (!user) return navigate('/login', { state: { from } });
+    if (registering) return;
     setFreeMsg(null);
     if (!(event.ticketPrice > 0)) {
       // Free entry: confirmed straight away, no cart or payment
+      setRegistering(event._id);
       try {
         const { data } = await API.post(`/events/${event._id}/register`);
         cachePass(data.pass);
         setFreeMsg({ tone: 'success', text: `You're registered for ${event.title}. Your entry pass is in your passbook.` });
       } catch (e) {
         setFreeMsg({ tone: 'error', text: errorMessage(e) });
+      } finally {
+        setRegistering(null);
       }
       return;
     }

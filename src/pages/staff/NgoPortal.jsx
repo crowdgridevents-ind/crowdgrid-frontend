@@ -18,15 +18,20 @@ const digitsUpTo = (raw, max) => raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
 function BedAdjuster({ lodging, onSaved }) {
   const [change, setChange] = useState('10');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false); // a double tap would apply the change twice
   const apply = async (sign) => {
+    if (busy) return;
     setError('');
     const problem = intError(change, 'Beds to add or remove', { min: 1, max: 1000, required: true });
     if (problem) return setError(problem);
+    setBusy(true);
     try {
       await API.patch(`/ngo/lodgings/${lodging._id}/beds`, { change: sign * Math.abs(Number(change) || 0) });
       onSaved();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setBusy(false);
     }
   };
   return (
@@ -68,6 +73,7 @@ function SlotQuota({ center, slot, meal, date, onSaved }) {
 
 function AddCamp({ sectors, onSaved }) {
   const [form, setForm] = useState({ name: '', sector: sectors[0] || '', category: 'FREE_CAMP', totalBeds: '50', distanceToGhatKm: 1 });
+  const [saving, setSaving] = useState(false); // a double submit would create the camp twice
   const [error, setError] = useState('');
   const [tried, setTried] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -81,6 +87,8 @@ function AddCamp({ sectors, onSaved }) {
       intError(form.totalBeds, 'Beds', { min: 1, max: 5000, required: true }),
     );
     if (problem) return; // the fields show their own messages
+    if (saving) return;
+    setSaving(true);
     try {
       await API.post('/ngo/lodgings', { ...form, totalBeds: Number(form.totalBeds), distanceToGhatKm: Number(form.distanceToGhatKm), amenities: ['Drinking Water'] });
       setForm({ ...form, name: '' });
@@ -88,6 +96,8 @@ function AddCamp({ sectors, onSaved }) {
       onSaved();
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
   return (

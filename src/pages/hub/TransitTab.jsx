@@ -69,13 +69,16 @@ export default function TransitTab({ event }) {
     let live = true;
     API.get('/transit', { params: { eventId: event._id, date: day } })
       .then(({ data }) => {
-        if (live && Array.isArray(data) && data.length > 0) {
+        // any answer (even no routes) ends "Checking seats…" for this day
+        if (live && Array.isArray(data)) {
           setLoaded({ day, routes: data });
           setError('');
         }
       })
-      .catch(() => {
-        // Keep fallback routes if offline/starting up
+      .catch((e) => {
+        if (!live) return;
+        setLoaded({ day, routes: [] });
+        setError(errorMessage(e));
       });
     return () => {
       live = false;
@@ -107,7 +110,9 @@ export default function TransitTab({ event }) {
       const { data } = await API.post(`/transit/${route._id}/pass`, { people: n, date: day });
       cachePass(data.pass);
       setIssued(data.pass);
-      celebrate({ title: 'Shuttle pass ready', line: 'Show the QR when you board.' });
+      // a pass already held for that day is shown as it is, not celebrated as a new one
+      if (data.existing) setError(data.message || 'You already have a shuttle pass for this day. It is shown below.');
+      else celebrate({ title: 'Shuttle pass ready', line: 'Show the QR when you board.' });
     } catch (e) {
       setError(errorMessage(e));
     } finally {

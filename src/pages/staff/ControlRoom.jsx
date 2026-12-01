@@ -66,6 +66,9 @@ function SosQueue({ eventId }) {
   };
 
   const open = items.filter((i) => i.status !== 'RESOLVED');
+  // newest OPEN alerts first, then acknowledged, then resolved: a new alert is never pushed off the list
+  const RANK = { OPEN: 0, ACKNOWLEDGED: 1, RESOLVED: 2 };
+  const shown = [...items].sort((x, y) => (RANK[x.status] ?? 3) - (RANK[y.status] ?? 3) || new Date(y.createdAt) - new Date(x.createdAt));
   return (
     <section aria-labelledby="sos-q" className="space-y-3" data-no-translate>
       <h2 id="sos-q" className="flex items-center gap-2 text-2xl font-bold">
@@ -74,7 +77,7 @@ function SosQueue({ eventId }) {
       <p className="flex items-center gap-2 text-sm text-ink-soft"><LiveBadge /> New alerts appear here instantly.</p>
       <Notice tone="error">{error}</Notice>
       <ul className="space-y-3">
-        {items.slice(0, 15).map((i) => (
+        {shown.slice(0, 15).map((i) => (
           <li key={i._id} className={`panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center ${i.status === 'OPEN' ? 'border-kumkum' : ''}`}>
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">

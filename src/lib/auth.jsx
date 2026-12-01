@@ -34,7 +34,7 @@ const PAGE_ROLES = [
   [/^\/kitchen(\/|$)/, ['KITCHEN_MANAGER']],
   [/^\/programmes/, ['KITCHEN_MANAGER', 'EVENT_HOST', 'ORG_HOST']],
   [/^\/host-with-us/, null], // open to everyone
-  [/^\/host-requests/, ['SUPER_ADMIN']],
+  [/^\/host-requests/, ['SUPER_ADMIN', 'AUTHORITY']], // old address: redirects to /requests
   [/^\/requests/, ['SUPER_ADMIN', 'AUTHORITY']],
   [/^\/register-organisation/, null], // open to everyone
   [/^\/host(\/|$)/, ['SUPER_ADMIN', 'EVENT_HOST', 'ORG_HOST']],
