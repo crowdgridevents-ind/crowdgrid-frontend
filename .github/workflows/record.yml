@@ -5,6 +5,9 @@ on:
     branches: [recordings]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   record:
     runs-on: ubuntu-latest
@@ -35,3 +38,12 @@ jobs:
         with:
           name: scroll-videos
           path: recordings/out/*.mp4
+      - name: Save videos to the recordings-output branch
+        run: |
+          cd recordings/out
+          git init -q -b recordings-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add *.mp4
+          git commit -q -m "Scroll videos from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" recordings-output
