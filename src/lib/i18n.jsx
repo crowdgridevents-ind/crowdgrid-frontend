@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { HOME_STRINGS } from './homeStrings';
+import { HELP_CHAT_STRINGS } from './helpChatStrings';
 
 /**
  * Hindi and Marathi for the pilgrim screens (navigation, yatra tabs, lodging,
@@ -463,9 +464,9 @@ const mr = {
 };
 
 const DICTS = {
-  en: { ...en, ...HOME_STRINGS.en },
-  hi: { ...hi, ...HOME_STRINGS.hi },
-  mr: { ...mr, ...HOME_STRINGS.mr },
+  en: { ...en, ...HOME_STRINGS.en, ...HELP_CHAT_STRINGS.en },
+  hi: { ...hi, ...HOME_STRINGS.hi, ...HELP_CHAT_STRINGS.hi },
+  mr: { ...mr, ...HOME_STRINGS.mr, ...HELP_CHAT_STRINGS.mr },
 };
 const EN = DICTS.en;
 const KEY = 'cg_lang';
