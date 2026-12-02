@@ -9,6 +9,7 @@ const API = 'https://crowdgrid-backend-o5fh.onrender.com';
 const PAGES = [
   { name: 'homepage', path: '/' },
   { name: 'events', path: '/events' },
+  { name: 'events-public', path: '/events?tab=public' },
 ];
 const FPS = 30;
 const SECONDS = 5;
@@ -30,7 +31,7 @@ await fetch(`${API}/api/events`).catch(() => {});
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, colorScheme: 'light' });
 await ctx.addInitScript(() => {
-  try { localStorage.setItem('cg-theme', 'light'); } catch {}
+  try { localStorage.setItem('cg-theme', 'light'); localStorage.setItem('cg_tour_done', '1'); } catch {}
 });
 
 for (const p of PAGES) {
