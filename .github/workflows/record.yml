@@ -24,7 +24,7 @@ jobs:
           npm install playwright@1
           npx playwright install --with-deps chromium
       - name: Record frames
-        run: cd recordings && node reel-clips.mjs
+        run: cd recordings && node reel-interactions.mjs
       - name: Join frames into MP4
         run: |
           sudo apt-get install -y ffmpeg >/dev/null
