@@ -24,26 +24,26 @@ jobs:
           npm install playwright@1
           npx playwright install --with-deps chromium
       - name: Record frames
-        run: cd recordings && node record-scroll.mjs
+        run: cd recordings && node reel-clips.mjs
       - name: Join frames into MP4
         run: |
           sudo apt-get install -y ffmpeg >/dev/null
           cd recordings
           mkdir -p out
-          for p in homepage events events-public; do
-            ffmpeg -y -framerate 30 -i frames/$p/%04d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart out/crowdgrid-$p-scroll.mp4
+          for p in $(ls frames); do
+            ffmpeg -y -framerate 30 -i frames/$p/%04d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart out/crowdgrid-$p.mp4
           done
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
-          name: scroll-videos
+          name: reel-clips
           path: recordings/out/*.mp4
-      - name: Save videos to the recordings-output branch
+      - name: Save videos to the reel-output branch
         run: |
           cd recordings/out
-          git init -q -b recordings-output
+          git init -q -b reel-output
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add *.mp4
           git commit -q -m "Scroll videos from run ${{ github.run_id }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" recordings-output
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" reel-output
